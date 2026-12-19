@@ -12,8 +12,9 @@ Verified against Claude Code 2.1.352 documentation on 2026-12-19, and by live `c
 
 ## Asking the user
 
-- Use the `AskUserQuestion` tool for the stage 2, 3 and 8 questions when it is in your tool list. It shows multiple-choice options and always adds an `Other` row for free text, so give each option a short label and put the reasoning in the question text.
-- For stage 3, make each mode one option and put "(unavailable: <reason>)" in the label of any mode this session cannot run.
+- `AskUserQuestion` is the tool for every question (stages 2, 3, 8 and any other) when it is in your tool list. It shows clickable options and always adds an `Other` row for free text. Follow the core "Questions" rules: two to four options, the recommended one first and marked, short labels with the explanation in the description.
+- For stage 3, offer only the modes this session can run as options, and name each unavailable mode and its reason in the question text.
+- For stage 8, use the tool's multi-select if the schema offers it, and include an option to finish without extras. Read parameter names and limits from the tool schema.
 - No one can answer in these cases: a `claude -p` or Agent SDK run without a permission host, `--permission-mode dontAsk`, `--permission-prompts none`, or the `permissions.denyInsteadOfPrompting` setting. In those runs `AskUserQuestion` is denied or removed; in `claude -p` runs it was absent from the tool list (observed, 2.1.352). Do not call it; end the turn with the question as plain text, with numbered options, and do no work that depends on the answer.
 
 ## Execution modes

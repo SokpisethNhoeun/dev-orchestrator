@@ -15,10 +15,12 @@ Claims marked "(source)" come from the openai/codex source code, not the documen
 
 ## Asking the user
 
+- Clickable options exist in Codex only through `request_user_input`, and it works only in Plan mode. In a normal session the skill asks in numbered text and the user replies with a number.
 - The structured question tool is `request_user_input`. It takes `questions`, one to three items, each with `id`, `header`, `question` and `options` (each option has `label` and `description`).
 - It works only in Plan mode, which the user enters with `/plan`. In any other mode a call fails with an error saying the tool is unavailable in that mode (source). Its tool description names the modes it works in.
 - Only the root thread can use it. Subagents get "request_user_input can only be used by the root thread" (source).
-- When the tool is missing or unavailable in the current mode, ask the stage 2, 3 and 8 questions as plain numbered text, with the options listed, and end your turn. The user's next message is the answer.
+- When the tool is available, use it for every question and follow the core "Questions" rules: at stage 3 offer only the modes this session can run and name the unavailable ones in the question text.
+- When the tool is missing or unavailable in the current mode, ask every question as plain numbered text, with the options listed and the recommended one first, and end your turn. The user's next message is the answer.
 - In `codex exec` nobody can answer. The tool is rejected with "request_user_input is not supported in exec mode" (source). Ask as plain numbered text and end the turn; the question becomes the run's final message (observed: in `codex exec` runs the plain-text question was the final message written by `-o`). The user can answer with `codex exec resume <SESSION_ID> "<answer>"` or `codex exec resume --last "<answer>"`. Do not choose the mode or the improvements yourself.
 
 ## Execution modes

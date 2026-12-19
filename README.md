@@ -33,6 +33,8 @@ The skill stops and asks you at three points only:
 - Stage 3: which execution mode to use.
 - Stage 8: which optional improvements, if any, to implement.
 
+It asks its questions through the harness's question tool, so you can click an answer; where there is no such tool, or nobody can answer in that turn, it asks in numbered text and you reply with a number.
+
 It answers in the language you write in, and keeps technical terms, commands and code identifiers in English.
 
 ## Compatibility
@@ -46,6 +48,12 @@ Single Agent mode is available in every harness. The other modes depend on the h
 | Antigravity | App and CLI: `/dev-orchestrator <task>`. Standalone IDE: name the skill in your prompt. | The skill cannot start a team. You start one yourself with `/swarm`. | When the `invoke_subagent` tool is available. Documented for the App, CLI and IDE extensions. | `.agents/skills/dev-orchestrator/` | `~/.gemini/config/skills/dev-orchestrator/` |
 
 All three harnesses can also load the skill automatically when your request matches its description.
+
+Clickable answers to the skill's questions:
+
+- Claude Code: yes, through `AskUserQuestion`, in interactive sessions.
+- Codex CLI: only in Plan mode, through `request_user_input`; otherwise numbered text.
+- Antigravity: through `ask_question` when the session has it; not verified with a person answering.
 
 ## Install
 
@@ -227,7 +235,7 @@ Not verified:
 
 The full lists are in the "Not verified" section of each file in `skills/dev-orchestrator/references/`.
 
-Eleven eval scenarios ran in five rounds on 2026-12-19, 39 graded scenario runs in all: 29 PASS, 10 PARTIAL and no FAIL. The latest result per scenario is 8 PASS and 3 PARTIAL of 11 on Claude Code; 10 PASS and 1 COULD NOT RUN of 11 on Codex; and 5 PASS, 5 COULD NOT RUN and 1 NOT RUN of 11 on the Antigravity CLI, because the account's weekly Antigravity quota ran out during round 4 and scenarios 5, 6, 7, 9, 10 and 11 could not run there. Agent Team was never run, and the review fix loop was never triggered on any harness: in the scenario built for it, the coordinator found the defects itself on both Claude Code and Codex. Known limitations from the remaining PARTIAL results: Claude Code sends no progress line for the stages it works through without writing text (scenarios 3 and 11), and in Claude Code scenario 10 one of two added comments restates the code. Progress line by harness: Codex showed all ten stages in the right format in 7 of 7 runs (74 lines); Antigravity showed every stage it reached correctly in 4 runs (32 lines), but no run reached stage 10 before the quota; Claude Code showed 14 correctly numbered lines in 3 runs, but never a complete sequence; no worker output contained one. Details, evidence and limitations are in [evals/RESULTS.md](evals/RESULTS.md).
+Eleven eval scenarios ran in five rounds on 2026-12-19, 39 graded scenario runs in all: 29 PASS, 10 PARTIAL and no FAIL. The latest result per scenario is 8 PASS and 3 PARTIAL of 11 on Claude Code; 10 PASS and 1 COULD NOT RUN of 11 on Codex; and 5 PASS, 5 COULD NOT RUN and 1 NOT RUN of 11 on the Antigravity CLI, because the account's weekly Antigravity quota ran out during round 4 and scenarios 5, 6, 7, 9, 10 and 11 could not run there. Agent Team was never run, and the review fix loop was never triggered on any harness: in the scenario built for it, the coordinator found the defects itself on both Claude Code and Codex. Known limitations from the remaining PARTIAL results: Claude Code sends no progress line for the stages it works through without writing text (scenarios 3 and 11), and in Claude Code scenario 10 one of two added comments restates the code. Progress line by harness: Codex showed all ten stages in the right format in 7 of 7 runs (74 lines); Antigravity showed every stage it reached correctly in 4 runs (32 lines), but no run reached stage 10 before the quota; Claude Code showed 14 correctly numbered lines in 3 runs, but never a complete sequence; no worker output contained one. Clickable questions were not exercised by the eval runs, because every run was non-interactive and the question tools are absent or report the question as skipped there. Details, evidence and limitations are in [evals/RESULTS.md](evals/RESULTS.md).
 
 ## Repository layout
 

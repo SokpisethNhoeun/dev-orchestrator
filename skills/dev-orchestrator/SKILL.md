@@ -45,6 +45,18 @@ The bar has ten cells and the number of filled cells equals the stage number. Ke
 
 If the harness has task tracking, keep it in step with the stages as well. The progress line is still shown, because not every surface displays the task list.
 
+## Questions
+
+Put every question to the user through the harness's question tool when the session has one, so the user answers by choosing an option instead of typing. This applies at stages 2, 3 and 8 and to any other question you need to ask. The harness reference file names the tool.
+
+- Give each question two to four concrete options. Put the one you recommend first and mark it as recommended. Keep each label to a few words and put the explanation in the option's description.
+- Leave room for an answer you did not list. Most question tools add a free-text choice themselves; if yours does not, add one.
+- The user may see only the question dialog, so write each question to be understood on its own, without the text around it.
+- At stage 3 the options are the modes this session can run. Name each unavailable mode and its reason in the question text, because an option that cannot be chosen misleads.
+- At stage 8 let the user pick several items when the tool allows it, and include an option to finish without extras.
+
+When the session has no question tool, when nobody can answer in this turn, or when the tool reports the question as skipped, ask in plain text with numbered options so the user can reply with a number, and end the turn.
+
 ## 1. Understand the task
 
 Before changing application code:
@@ -92,7 +104,7 @@ Check which agent capabilities the current session has, then present the modes a
 2. **Subagents**: you hand bounded assignments to workers, collect their results and integrate them. Workers do not coordinate with each other. Suits independent pieces such as investigation, implementation in separate areas, or test review.
 3. **Single Agent**: you do the task directly. Suits small tasks, tightly coupled changes, a user who prefers it, or a session with no parallel execution.
 
-Mark any mode the session cannot run as unavailable and say why in a few words. Give a short recommendation based on the task, its dependencies, the likely coordination overhead and the tools available. For example:
+Mark any mode the session cannot run as unavailable and say why in a few words. Give a short recommendation based on the task, its dependencies, the likely coordination overhead and the tools available. Ask through the question tool as described under Questions. Where there is none, the plain-text form looks like this:
 
 > Recommended: Subagents, because investigation and test review can run independently.
 >

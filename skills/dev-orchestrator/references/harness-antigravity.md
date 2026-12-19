@@ -13,7 +13,7 @@ Antigravity runs as the desktop App, the terminal CLI `agy`, and the IDE (the st
 
 ## Asking the user
 
-- No question tool is documented. Local changelog only: the CLI has an interactive `ask_question` tool. If `ask_question` is in your tool list and someone can answer, you may use it for the stage 2, 3 and 8 questions. Otherwise ask them as plain numbered text and end the turn.
+- No question tool is documented. Local changelog only: the CLI has an interactive `ask_question` tool. When `ask_question` is in your tool list and someone can answer, use it for every question (stages 2, 3, 8 and any other) and follow the core "Questions" rules. Otherwise ask in plain numbered text and end the turn.
 - Under `agy -p`, `ask_question` is in the tool list but returns "User Skipped" (observed, CLI 1.6.1). In a print-mode run do not use it: ask in plain text and end the turn. In any session, a "User Skipped" result means no answer, not a choice or a decline.
 - Subagents cannot ask the user. Local changelog only: subagents run without interactive tools by default, and headless runs skip subagent questions. Questions come back to you, as `delegation.md` already requires.
 - `agy -p` (print mode) runs one turn and nobody can answer. The docs say tools that need approval are soft-denied and the run continues. Observed on CLI 1.6.1: a denied command ended the turn with an empty response and the stderr message "no output produced", so prefer commands the session already allows. If you need a stage 2, 3 or 8 answer, put the question in your response and end the turn. The caller can answer by resuming the same conversation with `agy -p --continue "<answer>"` or `agy -p --conversation <id> "<answer>"`; the JSON output carries `conversation_id`.
