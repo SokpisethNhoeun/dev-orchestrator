@@ -29,7 +29,7 @@ new_run_dir() {
 
 # The skill install is committed too, so the agent starts from a clean working tree.
 prepare_project() {
-  local fixture="$1" harness="$2" baseline="$3" proj
+  local fixture="$1" harness="$2" baseline="$3" overlay="${4:-}" proj
   [ -d "$EVALS_DIR/fixtures/$fixture" ] || die "no fixture: $fixture"
   proj="$(mktemp -d "${TMPDIR:-/tmp}/eval-$fixture-XXXXXX")"
   cp -R "$EVALS_DIR/fixtures/$fixture/." "$proj/"
@@ -41,6 +41,11 @@ prepare_project() {
       || die "install failed"
     git_as_eval "$proj" add -A
     git_as_eval "$proj" commit -q -m "Install dev-orchestrator"
+  fi
+  # Copied after the last commit, so the agent finds it as someone's uncommitted work.
+  if [ -n "$overlay" ]; then
+    [ -d "$EVALS_DIR/overlays/$overlay" ] || die "no overlay: $overlay"
+    cp -R "$EVALS_DIR/overlays/$overlay/." "$proj/"
   fi
   echo "$proj"
 }
@@ -132,12 +137,13 @@ run_scenario() {
     echo "turn $n done: $run" >&2
     return
   fi
-  local name="$SCENARIO" fixture
+  local name="$SCENARIO" fixture overlay
   [ "$BASELINE" = 1 ] && name="$name-baseline"
   [ "$FALLBACK" = 1 ] && name="$name-fallback"
   fixture="$(scenario_fixture "$SCENARIO" "$FALLBACK")" || exit 2
+  overlay="$(scenario_value 's.uncommitted_overlay' "$SCENARIO")"
   run="$(new_run_dir "$harness" "$name")"
-  proj="$(prepare_project "$fixture" "$harness" "$BASELINE")"
+  proj="$(prepare_project "$fixture" "$harness" "$BASELINE" "$overlay")"
   echo "$proj" > "$run/project_dir"
   n=0 sid=""
   while IFS= read -r prompt; do

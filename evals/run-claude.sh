@@ -4,6 +4,8 @@ source "$(dirname "$0")/lib.sh"
 
 MODEL="${EVAL_CLAUDE_MODEL:-sonnet}"
 # Bash is limited to what the Node fixtures need; no permission bypass.
+# --setting-sources project,local: a user-scope copy of the skill would otherwise
+# win over the project copy under test (it also keeps user instructions out).
 ALLOWED_TOOLS=(
   "Bash(node:*)" "Bash(npm test:*)" "Bash(npm run:*)"
   "Bash(git status:*)" "Bash(git diff:*)" "Bash(git log:*)" "Bash(ls:*)"
@@ -28,7 +30,7 @@ claude_turn() {
     drop_parent_session_env
     cd "$proj"
     claude -p "$prompt" "${resume[@]}" --model "$MODEL" \
-      --output-format stream-json --verbose \
+      --output-format stream-json --verbose --setting-sources project,local \
       --permission-mode acceptEdits --allowedTools "${ALLOWED_TOOLS[@]}"
   ) > "$run/turn-$n.raw.jsonl" 2> "$run/turn-$n.stderr.txt" || echo "claude exited $?" >&2
   node -e '

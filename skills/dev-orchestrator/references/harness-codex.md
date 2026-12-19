@@ -15,13 +15,13 @@ Claims marked "(source)" come from the openai/codex source code, not the documen
 
 ## Asking the user
 
-- Clickable options exist in Codex only through `request_user_input`, and it works only in Plan mode. In a normal session the skill asks in numbered text and the user replies with a number.
+- Clickable options exist in Codex through `request_user_input`, which works only in Plan mode. In a normal session the skill asks in numbered text and the user replies with a number. Some sessions also expose `request_user_input_async` (observed in `codex exec`, below); what a person sees from it in an interactive session was not checked.
 - The structured question tool is `request_user_input`. It takes `questions`, one to three items, each with `id`, `header`, `question` and `options` (each option has `label` and `description`).
 - It works only in Plan mode, which the user enters with `/plan`. In any other mode a call fails with an error saying the tool is unavailable in that mode (source). Its tool description names the modes it works in.
 - Only the root thread can use it. Subagents get "request_user_input can only be used by the root thread" (source).
 - When the tool is available, use it for every question and follow the core "Questions" rules: at stage 3 offer only the modes this session can run and name the unavailable ones in the question text.
 - When the tool is missing or unavailable in the current mode, ask every question as plain numbered text, with the options listed and the recommended one first, and end your turn. The user's next message is the answer.
-- In `codex exec` nobody can answer. The tool is rejected with "request_user_input is not supported in exec mode" (source). Ask as plain numbered text and end the turn; the question becomes the run's final message (observed: in `codex exec` runs the plain-text question was the final message written by `-o`). The user can answer with `codex exec resume <SESSION_ID> "<answer>"` or `codex exec resume --last "<answer>"`. Do not choose the mode or the improvements yourself.
+- In `codex exec` nobody can answer. Source says `request_user_input` is rejected there with "request_user_input is not supported in exec mode" (source). Observed on CLI 0.170.0: the session instead exposed `request_user_input_async`, the agent put its question through it, and the call returned `{"accepted":true}` with no answer. The turn then ended. The question and its options appeared as an agent message in the `--json` stream, but the final message written by `-o` sometimes only said that a choice was awaited, without the options. So in `codex exec` do not rely on either tool: ask as plain numbered text and end the turn, so the question becomes the run's final message (observed: when the agent did this, the plain-text question was the final message written by `-o`). The user can answer with `codex exec resume <SESSION_ID> "<answer>"` or `codex exec resume --last "<answer>"`. Do not choose the mode or the improvements yourself.
 
 ## Execution modes
 
@@ -104,6 +104,7 @@ Report each finding with a file location and a concrete failure scenario.
 
 - Which skill wins when the same name exists in several scopes. The docs say both are kept and shown.
 - Whether `request_user_input` appears in the tool list outside Plan mode, or only fails when called.
+- What `request_user_input_async` shows a person in an interactive session, and whether `request_user_input` is ever rejected in `codex exec` as the source says; in the observed exec runs the agent called the async tool instead.
 - Whether new custom agent files are picked up without a restart.
 - Whether untrusted projects also skip `.codex/agents/`.
 - The exact meaning of `agents.max_depth = 1`, and the V1 tools and the V2 tools other than `spawn_agent`, `send_message` and `wait_agent`, which were read from source and not exercised.

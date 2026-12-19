@@ -8,6 +8,7 @@ This repository ships one portable Agent Skill, `dev-orchestrator`, for Claude C
 - `tests/run.sh` runs the installer and validator tests. They use temporary directories and a fake `HOME`.
 - CI (`.github/workflows/validate.yml`) runs both, plus `shellcheck` on `scripts/*.sh tests/*.sh`.
 - `evals/` holds the scenario evaluations. They call real model CLIs and cost model usage; see `evals/README.md`.
+- `evals/manual/` holds tests a person runs by hand, such as Agent Team, which cannot run in a non-interactive session.
 
 ## Layout
 
@@ -26,6 +27,8 @@ This repository ships one portable Agent Skill, `dev-orchestrator`, for Claude C
 - Harness facts come from official documentation or the installed CLI. Mark source-only claims and inferences as such, list what could not be confirmed under "Not verified", and update the "Verified against" line when you recheck.
 - Explain the reason for a rule in the skill text. Avoid all-caps emphasis and long prohibition lists.
 - After changing skill behavior, rerun the affected scenarios in `evals/` and update `evals/RESULTS.md` with what was actually observed.
+- In Claude Code a user-scope copy of the skill is loaded instead of a project copy. `evals/run-claude.sh` isolates this with `--setting-sources project,local`. After changing the skill, refresh any user-scope install with `scripts/install.sh --scope user --force`, or you will be running the old text.
+- A wording change can break a different scenario from the one it fixes. The small-task rule first made a four-part feature skip the mode question, so rerun a scenario on each side of any rule that draws a line.
 
 ## Rules for scripts
 

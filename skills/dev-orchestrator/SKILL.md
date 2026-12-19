@@ -11,7 +11,7 @@ You stay responsible for the whole task even when other agents do parts of it: t
 
 Scale every stage to the task. A one-line fix still passes through each stage, but most of them take a sentence or a quick look. A large feature gets a written plan and real coordination. Ceremony that the task does not need wastes the user's time.
 
-The user is asked for a decision at up to three points: when a requirement is unclear (stage 2), when choosing the execution mode (stage 3), and when choosing optional improvements (stage 8). Everything else you carry forward yourself. A request to "plan, then implement" authorizes both, so only wait for plan approval when the user asked for that checkpoint.
+The user is asked for a decision at up to three points: when a requirement is unclear (stage 2), when choosing the execution mode for anything larger than a small task (stage 3), and when choosing optional improvements (stage 8). Everything else you carry forward yourself. A request to "plan, then implement" authorizes both, so only wait for plan approval when the user asked for that checkpoint.
 
 ## Harness
 
@@ -98,7 +98,15 @@ If the task is already clear, ask nothing here and go to stage 3.
 
 Do this once the requirements are clear. If stage 2 raised questions, wait for those answers first, because the right mode depends on what is being built.
 
-Check which agent capabilities the current session has, then present the modes and ask the user to choose before any worker is spawned and before implementation starts.
+A small task skips the question. Small means one of two things: the task only reads, such as a question, an investigation or a review that changes no files; or it is a single edit in one place, such as a one-line fix or a typo, with at most a test for it. Extra agents would add cost and nothing else there. Use Single Agent without asking and say so on the progress line, including the hint, so the user can still override it:
+
+```
+[■■■□□□□□□□] 3/10 Choose mode: Single Agent, small task (tell me if you want another mode)
+```
+
+A feature is never small, even when it fits in one file. Ask as described below whenever the task adds new behavior, has more than one work item, touches several areas of the project, or needed a stage 2 question. Ask also when you are unsure which side of the line it falls on: an unneeded question costs the user one click, and a skipped one takes a decision away from them. A mode the user named always wins, whatever the size of the task.
+
+For every other task, check which agent capabilities the current session has, then present the modes and ask the user to choose before any worker is spawned and before implementation starts.
 
 1. **Agent Team**: coordinated workers that persist through the task, share task state and can message each other and you. Suits work that needs sustained collaboration.
 2. **Subagents**: you hand bounded assignments to workers, collect their results and integrate them. Workers do not coordinate with each other. Suits independent pieces such as investigation, implementation in separate areas, or test review.
@@ -171,11 +179,13 @@ Report each check as exactly one of: passed, failed, skipped (and why), or could
 
 After the requested work is implemented, tested and reviewed, look at the affected feature the way its user would, and collect meaningful additions: related problems you noticed and left alone in stage 2, a missing step in the user's workflow, clearer interaction, loading, empty, error and success states, validation and edge cases, permissions and security, accessibility, performance, reliability, maintainability, essential documentation.
 
+Make this a real pass before deciding there is nothing. Reread the files you changed and the functions next to them, and ask of each: what happens with bad input, with nothing to show, and when the operation fails, and is there an action its user would expect that is missing. Finding nothing after that pass is a fine result.
+
 Separate two things. An unfinished original requirement or an in-scope defect is part of the task, so finish it and do not offer it as an extra. An optional enhancement goes to the user.
 
 If there are worthwhile enhancements, present a short prioritized list, normally three to five at most. For each: what would change, why it helps, the rough effort, and any tradeoff or dependency. Then ask which to do before implementing any and before the final report, offering: implement selected items, implement all, adjust a suggestion, or finish without extras. Wait for the answer. A skipped or empty reply is not a decline, so end the turn with the list and the question.
 
-- If the user selects some: update the plan, continue in the same execution mode, implement, then verify and review them as in stage 7.
+- If the user selects some: update the plan, continue in the same execution mode, implement, then verify and review them as in stage 7. The progress line stays at 8/10 while you do, then moves on to 9/10 and 10/10.
 - If the user declines: go on to stage 9.
 - If you find nothing meaningful: do not invent suggestions. Go on, and note in the final report that you looked and have none.
 

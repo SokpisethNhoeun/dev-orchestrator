@@ -1,0 +1,10 @@
+{
+  "name": "orders-review",
+  "version": "0.4.0",
+  "description": "Order totals with bulk discounts for a small wholesale shop.",
+  "main": "src/orders.js",
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT"
+}

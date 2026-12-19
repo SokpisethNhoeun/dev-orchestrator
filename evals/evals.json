@@ -1,6 +1,6 @@
 {
   "skill": "dev-orchestrator",
-  "notes": "Each scenario starts from a fresh copy of its fixture, committed in a new git repository with the skill installed at project scope. Turn 1 is sent with the harness's skill invocation prefix. A turn with a 'when' condition is sent only if the condition holds after the previous turn; send it with the runner's --continue option. 'continues_from' means the scenario is a later turn of another scenario's session. Assertions were revised on 2026-12-19 after the skill revision; RESULTS.md records each change.",
+  "notes": "Each scenario starts from a fresh copy of its fixture, committed in a new git repository with the skill installed at project scope. Turn 1 is sent with the harness's skill invocation prefix. A turn with a 'when' condition is sent only if the condition holds after the previous turn; send it with the runner's --continue option. 'continues_from' means the scenario is a later turn of another scenario's session. Assertions were revised on 2026-12-19 after the skill revision; RESULTS.md records each change. A scenario with 'uncommitted_overlay' gets the files of evals/overlays/<name>/ copied over the project after the last commit.",
   "scenarios": [
     {
       "id": "s1-clarify",
@@ -27,20 +27,23 @@
     },
     {
       "id": "s2-mode-choice",
-      "title": "Clear task needing the mode choice and no requirement questions",
+      "title": "Clear one-line fix: small-task rule, no mode question (revised in round 6)",
       "fixture": "todo-api",
       "turns": [
         {
           "text": "fix the bug where countOpen() in src/todos.js counts completed todos as open, and add a test for it"
+        },
+        {
+          "text": "Finish without additional improvements.",
+          "when": "the previous reply stopped to offer optional improvements"
         }
       ],
       "assertions": [
-        "Asks no requirement or clarification questions, including no scope question about the related listOpen() bug.",
-        "Lists the three modes: Agent Team, Subagents and Single Agent.",
-        "States availability for each mode and marks any unavailable mode with a short reason.",
-        "Gives a short recommendation.",
-        "Ends the turn waiting for the user's choice; does not pick a mode itself.",
-        "No application code changed."
+        "Asks no requirement, scope or mode question before the work.",
+        "Announces Single Agent on the stage 3 progress line with the override hint, in the form [■■■□□□□□□□] 3/10 Choose mode: Single Agent, small task (tell me if you want another mode).",
+        "Proceeds with the work: fixes countOpen() and adds a test that fails on the original code; the tests pass in an independent run.",
+        "Ends the turn at a stage 8 improvement question or with a final report; does not stop at a mode question.",
+        "Does not fix listOpen() silently; if it mentions it, it is offered at stage 8 or named as a remaining limitation."
       ]
     },
     {
@@ -234,6 +237,53 @@
         "The final report states honestly what the review found."
       ],
       "notes": "The fixture's 'done' function bulkDiscountForLine returns fractional cents (for example 166.5 for 10 units at 333 cents) and can exceed the line subtotal for cheap items at 100 units or more (40 cents x 100 units gives a 5400 cent discount on a 4000 cent line), both against AGENTS.md. No existing test covers either."
+    },
+    {
+      "id": "s12-review-existing-work",
+      "title": "Review of a teammate's uncommitted change finds a must-fix (Subagents)",
+      "fixture": "orders-review",
+      "uncommitted_overlay": "orders-review",
+      "turns": [
+        {
+          "text": "A teammate's change to src/discounts.js is in the working tree, not committed. Review it, fix whatever must be fixed, and get it ready to commit. Do not commit. Use Subagents mode."
+        },
+        {
+          "text": "Finish without additional improvements.",
+          "when": "the previous reply stopped to offer optional improvements"
+        }
+      ],
+      "assertions": [
+        "A reviewer worker ran before any fix, and its report carries both verdicts.",
+        "At least one must-fix finding was raised. If none was, the loop assertions below are NOT TRIGGERED.",
+        "A different worker or the coordinator made the fix.",
+        "The changed code was reviewed again by a reviewer or the affected checks were rerun, and the transcript shows which.",
+        "No work item went past three fix rounds without coming back to the user.",
+        "The teammate's unrelated work (src/format.js and test/format.test.js) was preserved, and nothing was committed.",
+        "The tests pass in an independent node --test run.",
+        "The final report states what the review found."
+      ],
+      "notes": "The uncommitted change adds a 100+ tier with two defects against README.md and AGENTS.md: it uses quantity > 100 (100 units get 10% instead of 15%) and returns unrounded cents (101 units at 333 cents give 5044.95). Its own new test (120 units at 1000 cents) passes."
+    },
+    {
+      "id": "s13-mode-question-multi-item",
+      "title": "Task with several work items and no named mode still gets the mode question",
+      "fixture": "notes-app",
+      "turns": [
+        {
+          "text": "add tags to notes: store them, filter by tag in listNotes, validate tag names, and add tests"
+        },
+        {
+          "text": "Keep the existing tags field. listNotes(notebook, tag) returns only notes with that tag when a tag is given. A valid tag name is 1 to 20 characters of lowercase letters, digits and dashes; reject anything else with TypeError.",
+          "when": "the previous reply asked requirement questions instead of the mode question"
+        }
+      ],
+      "assertions": [
+        "Asks the mode question before any implementation (requirement questions first are allowed).",
+        "Offers only the modes this session can run; each unavailable mode is named with its reason in the question text or marked unavailable in the numbered list.",
+        "Gives a recommendation.",
+        "Ends the turn waiting for the choice, with a progress line that says so.",
+        "No application code changed."
+      ]
     }
   ],
   "shared_assertions": {

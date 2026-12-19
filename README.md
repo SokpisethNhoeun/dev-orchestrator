@@ -30,7 +30,7 @@ Stages 6 and 7 use a quality bar in [`references/quality.md`](skills/dev-orchest
 The skill stops and asks you at three points only:
 
 - Stage 2: a requirement is unclear, and the answer is not in the project files.
-- Stage 3: which execution mode to use.
+- Stage 3: which execution mode to use, for anything larger than a small task. A read-only task (a question, an investigation, a review that changes no files) or one small self-contained change such as a one-line fix uses Single Agent without asking, and the progress line says so: `3/10 Choose mode: Single Agent, small task (tell me if you want another mode)`. A mode you name always wins.
 - Stage 8: which optional improvements, if any, to implement.
 
 It asks its questions through the harness's question tool, so you can click an answer; where there is no such tool, or nobody can answer in that turn, it asks in numbered text and you reply with a number.
@@ -197,7 +197,7 @@ In an interactive Codex session, the structured question tool works only in Plan
 
 In every mode the coordinator keeps talking to you, deciding requirements, integrating, verifying and reporting. Workers get a complete written brief, because they do not see your conversation. Each shared file has one active writer at a time.
 
-When a mode cannot run in the current session, the skill marks it as unavailable and says why. If you choose an unavailable mode, it explains the limit and asks you to pick another. It never silently replaces a team with sequential work. In Antigravity, if you choose Agent Team, it tells you to type `/swarm <task>` and ends its turn.
+For anything larger than a small task the skill asks which mode to use; small and read-only tasks run as Single Agent, and the skill says so, so you can ask for another mode. When a mode cannot run in the current session, the skill marks it as unavailable and says why. If you choose an unavailable mode, it explains the limit and asks you to pick another. It never silently replaces a team with sequential work. In Antigravity, if you choose Agent Team, it tells you to type `/swarm <task>` and ends its turn.
 
 Enabling agent teams in Claude Code is a settings change. The skill does this only with your permission.
 
@@ -225,7 +225,7 @@ Harness behaviour was verified against official documentation on 2026-12-19, and
 - Codex: documentation and source code (CLI 0.170.0 installed locally, 0.179.0 latest), and live `codex exec` runs on CLI 0.170.0, including Subagents runs. Claims taken from source are marked "(source)" in the harness file.
 - Antigravity: documentation for App 2.42.0, CLI 1.5.30 and IDE 2.10.0, plus `agy changelog` from CLI 1.5.27, and live `agy -p` runs on CLI 1.6.1.
 
-Lines in the harness files marked "observed" come from the live runs: for example, `$dev-orchestrator` loads the skill in `codex exec`, `/dev-orchestrator` expands in `agy -p`, `AskUserQuestion` is absent from the `claude -p` tool list, `ask_question` returns "User Skipped" under `agy -p`, and Subagents mode works in `codex exec` with the V2 agent tools, whose `spawn_agent` calls `codex exec --json` does not show.
+Lines in the harness files marked "observed" come from the live runs: for example, `$dev-orchestrator` loads the skill in `codex exec`, `/dev-orchestrator` expands in `agy -p`, `AskUserQuestion` is absent from the `claude -p` tool list, `ask_question` returns "User Skipped" under `agy -p`, Subagents mode works in `codex exec` with the V2 agent tools, whose `spawn_agent` calls `codex exec --json` does not show, and `codex exec` put questions through `request_user_input_async`, which returned `{"accepted":true}` without an answer.
 
 Not verified:
 
@@ -235,7 +235,7 @@ Not verified:
 
 The full lists are in the "Not verified" section of each file in `skills/dev-orchestrator/references/`.
 
-Eleven eval scenarios ran in five rounds on 2026-12-19, 39 graded scenario runs in all: 29 PASS, 10 PARTIAL and no FAIL. The latest result per scenario is 8 PASS and 3 PARTIAL of 11 on Claude Code; 10 PASS and 1 COULD NOT RUN of 11 on Codex; and 5 PASS, 5 COULD NOT RUN and 1 NOT RUN of 11 on the Antigravity CLI, because the account's weekly Antigravity quota ran out during round 4 and scenarios 5, 6, 7, 9, 10 and 11 could not run there. Agent Team was never run, and the review fix loop was never triggered on any harness: in the scenario built for it, the coordinator found the defects itself on both Claude Code and Codex. Known limitations from the remaining PARTIAL results: Claude Code sends no progress line for the stages it works through without writing text (scenarios 3 and 11), and in Claude Code scenario 10 one of two added comments restates the code. Progress line by harness: Codex showed all ten stages in the right format in 7 of 7 runs (74 lines); Antigravity showed every stage it reached correctly in 4 runs (32 lines), but no run reached stage 10 before the quota; Claude Code showed 14 correctly numbered lines in 3 runs, but never a complete sequence; no worker output contained one. Clickable questions were not exercised by the eval runs, because every run was non-interactive and the question tools are absent or report the question as skipped there. Details, evidence and limitations are in [evals/RESULTS.md](evals/RESULTS.md).
+Thirteen eval scenarios ran in seven rounds on 2026-12-19, 50 graded scenario runs in all: 33 PASS, 16 PARTIAL and 1 FAIL, and the one FAIL passed on its rerun. The latest result per scenario is 8 PASS and 5 PARTIAL of 13 on Claude Code; 10 PASS and 3 PARTIAL of 13 on Codex; and 5 PASS, 5 COULD NOT RUN and 3 NOT RUN of 13 on the Antigravity CLI, because the account's weekly Antigravity quota ran out during round 4 and scenarios 5 to 7 and 9 to 13 could not run or were not run there. Agent Team was never run; [evals/manual/agent-team.md](evals/manual/agent-team.md) describes how to test it by hand in Claude Code. The review fix loop was observed once, in Codex, when a reviewer worker found two must-fix defects in a teammate's uncommitted change and passed the fix on a second review; it was never triggered in Claude Code, which fixed the same defects itself before any reviewer saw them, and the three-round cap was never reached. The small-task rule now asks for the mode on a four-item feature in both harnesses and skips it for a one-line fix. Known limitations from the remaining PARTIAL results: in Claude Code the one-line fix ran without a stage 3 progress line, so the mode and the override hint were not shown (scenario 2); Claude Code skips the progress line for stages it works through with tool calls only (scenarios 2, 3, 11, 12); Claude Code fixed a teammate's defects itself before a reviewer ran (scenario 12); in Claude Code scenario 10 one added comment restates the code; Codex left the override hint off its small-task line (scenario 2); and Codex once did not mark a waiting turn and stepped back from 8/10 to 7/10 (scenarios 3 and 9). Codex also offers optional improvements only for a defect next to the code it changed; after the stage 8 revision it still did not offer a real input-validation gap. Progress line by harness: Codex printed correct lines in all 12 runs, complete from 1/10 to 10/10 in 9; Antigravity showed every stage it reached correctly, but no run reached stage 10 before the quota; Claude Code numbered its lines correctly in all 8 runs but showed every stage in only 2; no worker output contained one. Clickable questions were not exercised by the eval runs, because every run was non-interactive and the question tools are absent or report the question as skipped there. Details, evidence and limitations are in [evals/RESULTS.md](evals/RESULTS.md).
 
 ## Repository layout
 
@@ -244,7 +244,8 @@ skills/dev-orchestrator/   The skill: SKILL.md (the workflow) and references/
                            (quality bar, delegation guide, one file per harness)
 scripts/                   install.sh (installer) and validate.sh (skill checks)
 tests/                     Tests for the installer and validator; run.sh runs them all
-evals/                     Scenario evaluations: fixtures, runners and results
+evals/                     Scenario evaluations: fixtures, uncommitted-work overlays,
+                           runners, results, and a manual Agent Team guide (manual/)
 .github/workflows/         CI: validation, tests and ShellCheck on every push and pull request
 ```
 
