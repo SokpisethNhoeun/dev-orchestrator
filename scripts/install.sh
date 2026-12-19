@@ -24,6 +24,7 @@ TARGET_PATHS=()
 TARGET_HARNESSES=()
 
 SOURCE_DIR=""
+LOCAL_VALIDATOR=""
 TEMP_DIR=""
 INSTALLED_HARNESSES=""
 SKIPPED_COUNT=0
@@ -322,6 +323,9 @@ find_local_source() {
     return 1
   fi
   SOURCE_DIR="$(cd -- "$candidate" && pwd)"
+  if [ -f "$script_dir/validate.sh" ]; then
+    LOCAL_VALIDATOR="$script_dir/validate.sh"
+  fi
 }
 
 fetch_source() {
@@ -367,7 +371,7 @@ report() {
   printf '%-26s %s  (%s)\n' "$1" "$2" "$(display_names "$3")"
 }
 
-# Guards every rm -rf: only a directory named dev-orchestrator is ever removed.
+# Check the destination before replacing or removing an installation.
 assert_skill_path() {
   case "$1" in
     /*/"$SKILL_NAME") ;;
@@ -390,14 +394,43 @@ add_installed() {
   fi
 }
 
-copy_skill() {
-  local path="$1"
-  if ! mkdir -p -- "$(dirname -- "$path")"; then
-    return 1
+# Keep both renames on the destination filesystem. The subshell owns the
+# recovery trap so the parent can still clean up a standalone download.
+publish_skill() (
+  local path="$1" replace="$2" parent stage ref installed=0
+  parent="$(dirname -- "$path")" || exit 1
+  mkdir -p -- "$parent" || exit 1
+  stage="$(mktemp -d "$parent/.dev-orchestrator.XXXXXX")" || exit 1
+
+  recover_install() {
+    if [ "$installed" = 0 ] && target_exists "$stage/previous"; then
+      if target_exists "$path" || ! mv -- "$stage/previous" "$path"; then
+        printf 'Restore failed. Previous installation retained at %s\n' "$stage/previous" >&2
+        return 1
+      fi
+    fi
+    rm -rf -- "$stage"
+  }
+  trap recover_install EXIT
+  trap 'exit 130' HUP INT TERM
+
+  cp -R -- "$SOURCE_DIR" "$stage/new" || exit 1
+  diff -r "$SOURCE_DIR" "$stage/new" >/dev/null || exit 1
+  grep -qx "name: $SKILL_NAME" "$stage/new/SKILL.md" || exit 1
+  for ref in quality delegation harness-claude-code harness-codex harness-antigravity; do
+    [ -s "$stage/new/references/$ref.md" ] || exit 1
+  done
+  while IFS= read -r ref; do
+    [ -s "$stage/new/$ref" ] || exit 1
+  done < <(grep -oE 'references/[A-Za-z0-9._-]+\.md' "$stage/new/SKILL.md" | sort -u)
+
+  if target_exists "$path"; then
+    [ "$replace" = 1 ] || exit 1
+    mv -- "$path" "$stage/previous" || exit 1
   fi
-  # The target does not exist here, so cp creates it as a copy of the source directory.
-  cp -R -- "$SOURCE_DIR" "$path"
-}
+  mv -- "$stage/new" "$path" || exit 1
+  installed=1
+)
 
 target_exists() {
   [ -e "$1" ] || [ -L "$1" ]
@@ -422,7 +455,7 @@ install_target() {
       report "would replace" "$path" "$harnesses"
       return
     fi
-    if rm -rf -- "$path" && copy_skill "$path"; then
+    if publish_skill "$path" 1; then
       report "replaced" "$path" "$harnesses"
       mark_installed "$harnesses"
     else
@@ -436,7 +469,7 @@ install_target() {
     report "would install" "$path" "$harnesses"
     return
   fi
-  if copy_skill "$path"; then
+  if publish_skill "$path" 0; then
     report "installed" "$path" "$harnesses"
     mark_installed "$harnesses"
   else
@@ -517,6 +550,9 @@ main() {
   trap 'exit 130' INT TERM
   if [ "$UNINSTALL" -eq 0 ]; then
     resolve_source
+    if [ -n "$LOCAL_VALIDATOR" ] && [ "$DRY_RUN" = 0 ]; then
+      bash "$LOCAL_VALIDATOR" "$SOURCE_DIR" >/dev/null || die "invalid local skill"
+    fi
   fi
 
   process_targets

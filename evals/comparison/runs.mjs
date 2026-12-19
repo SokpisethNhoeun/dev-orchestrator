@@ -2,6 +2,9 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkTurn } from './checks.mjs';
 
+const { scenarios } = JSON.parse(readFileSync(new URL('../evals.json', import.meta.url), 'utf8'));
+const compactScenarios = new Set(scenarios.filter(s => s.progress === 'Compact').map(s => s.id));
+
 function read(path) {
   return readFileSync(path, 'utf8').trim();
 }
@@ -28,7 +31,7 @@ function evidence(path) {
   return scores;
 }
 
-function readTurn(dir, number, previousStage) {
+function readTurn(dir, number, previousStage, compact) {
   const prefix = join(dir, 'turn-' + number);
   const final = read(prefix + '.final.txt');
   const events = read(prefix + '.raw.jsonl').split(/\r?\n/).map(line => JSON.parse(line));
@@ -40,7 +43,7 @@ function readTurn(dir, number, previousStage) {
     event.item?.type === 'agent_message').map(event => event.item.text);
   const usage = completed.usage;
   return {
-    ...checkTurn(messages, final, previousStage),
+    ...checkTurn(messages, final, previousStage, compact),
     ...evidence(prefix + '.grades.json'),
     input: usage?.input_tokens ?? null, cached: usage?.cached_input_tokens ?? null,
     output: usage?.output_tokens ?? null,
@@ -68,7 +71,7 @@ export function readRuns(root) {
         if (n !== history.length + 1 || history.includes(null)) throw new Error('incomplete history');
         const prompt = read(join(dir, 'turn-' + n + '.prompt.txt'));
         if (!prompt) throw new Error('empty prompt');
-        const result = readTurn(dir, n, stage);
+        const result = readTurn(dir, n, stage, compactScenarios.has(entry.name.split('.')[0].replace(/-baseline$/, '')));
         history.push(prompt);
         runs.set(id, { ...result, history: JSON.stringify(history) });
         stage = result.stage;

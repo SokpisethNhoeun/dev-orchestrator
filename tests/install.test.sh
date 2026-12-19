@@ -425,6 +425,50 @@ test_bad_arguments() {
   finish_test
 }
 
+test_failed_upgrade() {
+  local target bin
+  start_test "failed $1 preserves prior install and cleans up staging"
+  target="$PROJECT/.agents/skills/$SKILL"
+  bin="$SANDBOX/bin"
+  mkdir -p "$bin" "$target"
+  printf 'original\n' > "$target/marker"
+  case "$1" in
+    copy) printf '#!/bin/sh\nexit 1\n' > "$bin/cp" ;;
+    validation)
+      cat > "$bin/cp" <<'EOF'
+#!/bin/sh
+/bin/cp "$@" || exit 1
+rm "$4/references/quality.md"
+EOF
+      ;;
+    publish|restore)
+      cat > "$bin/mv" <<'EOF'
+#!/bin/sh
+case "$2" in
+  */new) exit 1 ;;
+  */previous) [ "$FAIL_RESTORE" != 1 ] || exit 1 ;;
+esac
+exec /bin/mv "$@"
+EOF
+      ;;
+  esac
+  chmod +x "$bin"/*
+  if [ "$1" = restore ]; then
+    FAIL_RESTORE=1 PATH="$bin:$PATH" run_install --harness codex --force
+    assert_status 1
+    assert_output_contains "Previous installation retained at"
+    if ! find "$PROJECT" -name marker -exec grep -x original {} \; | grep -q original; then
+      fail "recovery copy missing"
+    fi
+  else
+    PATH="$bin:$PATH" run_install --harness codex --force
+    assert_status 1
+    if ! grep -qx original "$target/marker"; then fail "original lost"; fi
+    if [ -n "$(find "$PROJECT" -name '.dev-orchestrator.*')" ]; then fail "staging leaked"; fi
+  fi
+  finish_test
+}
+
 # --- Running outside a checkout ---------------------------------------------
 
 test_standalone_fetch_failure() {
@@ -489,6 +533,10 @@ main() {
   test_user_antigravity
   test_existing_is_skipped
   test_force_replaces
+  test_failed_upgrade copy
+  test_failed_upgrade validation
+  test_failed_upgrade publish
+  test_failed_upgrade restore
   test_dry_run_changes_nothing
   test_uninstall
   test_uninstall_user_scope

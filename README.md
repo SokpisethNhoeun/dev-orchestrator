@@ -1,6 +1,28 @@
 # dev-orchestrator
 
-`dev-orchestrator` is an Agent Skill that manages one development task from request to verified result. It reads the project, asks you only what it cannot find out itself, lets you choose how the work is split between agents, then plans, implements, verifies, reviews and reports. It is for developers who use Claude Code, OpenAI Codex or Google Antigravity and want a whole task handled end to end, not a quick edit.
+`dev-orchestrator` coordinates development work in Claude Code, Codex and Antigravity. Use it to review code, diagnose a problem, plan work or implement and verify a change. You decide what may change and how the work is split.
+
+## Choose the scope
+
+Use ordinary language with your platform’s invocation. For example:
+
+```text
+$dev-orchestrator Review only. Inspect the checkout flow and recommend fixes. Single Agent, Compact.
+/dev-orchestrator Plan only. Map order export dependencies, risks and acceptance tests.
+/dev-orchestrator Review and fix the pending tax calculation. Use Subagents. Detailed progress.
+```
+
+| Scope | Result |
+| --- | --- |
+| Review Only | Findings ordered by severity with evidence and suggested fixes |
+| Investigation Only | Diagnosis, trace or reproduction and remaining uncertainties |
+| Plan Only | Dependencies, risks, ownership and acceptance checks |
+| Implementation | Requested changes and verification |
+| Review and Fix | Original findings, scoped repairs and a fresh review |
+
+The first three preserve your files, settings and index. They deliver recommendations directly without pausing for approval to implement extras. A broad review can still benefit from several workers. Choosing a mode never grants write access.
+
+Standard progress shows each stage. Compact shows the start, mode, milestones, decisions and outcome. Detailed adds owners, check results and worker activity. The same checks apply in all styles.
 
 ## How it works
 
@@ -11,20 +33,20 @@
 
 1. Understand the task: read the request, the project instructions, the relevant code and tests, and any uncommitted work.
 2. Clarify what only you can decide.
-3. Let you choose the execution mode.
+3. Resolve the execution mode from your choice, task size and available tools.
 4. Plan the work.
 5. Prepare harness configuration, only when the chosen workflow needs it.
-6. Implement.
+6. Analyze the subject or implement authorized changes.
 7. Verify and review.
-8. Show what was checked, then offer optional improvements once.
-9. Update project instruction files.
+8. Show evidence and recommendations. For editable tasks, offer optional work once.
+9. Update project instructions only within editable scope.
 10. Report what was done and what each check showed.
 
 </details>
 
-Every stage scales to the task. A one-line fix passes through each stage in a sentence or two. A large feature gets a written plan and real coordination.
+For substantial work, each acceptance criterion gets an identifier, an owner and a verification result. The coordinator checks affected callers, existing failures and recovery options. A one-line permission or data change can still need a high-risk review.
 
-At the start of each stage the coordinator sends a short progress line before that stage's work, so you can see where the task stands while it runs. The number of filled cells is the stage number:
+The [reference guides](skills/dev-orchestrator/references/) cover architecture, risk, UI, backend, security, verification, recovery, deployment and handoffs. The coordinator reads the guides relevant to the work. Standard progress looks like this:
 
 ```text
 [■■■□□□□□□□] 3/10 Choose mode: waiting for your choice
@@ -32,11 +54,11 @@ At the start of each stage the coordinator sends a short progress line before th
 
 Stages 6 and 7 use a quality bar in [`references/quality.md`](skills/dev-orchestrator/references/quality.md): it is read before implementing and used again as the review checklist. It covers code and comments, complete behavior with mock data only when you agreed to it, the interface, loading, empty, error and failure states, validation, permissions and secrets, and verification, and only the parts that fit the task apply.
 
-The skill stops and asks you at three points only:
+The three routine decisions are below. A blocked operation, unavailable reviewer or explicit checkpoint can also require input.
 
 - Stage 2: a requirement is unclear, and the answer is not in the project files.
-- Stage 3: which execution mode to use, for anything larger than a small task. A read-only task (a question, an investigation, a review that changes no files) or one small self-contained change such as a one-line fix uses Single Agent without asking, and the progress line says so: `3/10 Choose mode: Single Agent, small task (tell me if you want another mode)`. A mode you name always wins.
-- Stage 8: which optional improvements, if any, to implement.
+- Stage 3 resolves the execution mode. A bounded low-risk task defaults to Single Agent. A feature, broad review, elevated risk or clarification normally prompts for a mode when several are available.
+- Stage 8 offers up to five candidates labeled E1–E5 in editable work. A separate menu has two to four options, including finishing without extras. With multiple candidates you can give specific IDs. Choosing “custom” alone authorizes no changes.
 
 Each question has one recommended answer, listed first and marked “(Recommended)”. Click an option when the session supports it. The coordinator waits for your selection. When nobody can answer through a tool, the final reply should include numbered options. Independent questions can appear together, with separate answers such as `A1 B2`. Follow-ups wait until the earlier choice makes them relevant.
 
@@ -94,6 +116,8 @@ cd /path/to/your/project
 
 `--harness` accepts `claude`, `codex`, `antigravity` or `all`. Repeat it or separate names with commas. Run `scripts/install.sh --help` for every option.
 
+During an upgrade the installer checks a staged copy alongside the target before moving the old installation. If publication fails it tries to restore the previous copy. If restoration fails it prints the recovery path. Each destination is handled separately. Avoid concurrent installers for the same target.
+
 An existing install is skipped unless you pass `--force`. Exit status: `0` success, `1` a target was skipped or failed, `2` invalid usage.
 
 ### Without cloning
@@ -145,7 +169,7 @@ Notes:
 - Codex and Antigravity share `.agents/skills/` at project scope. One copy serves both.
 - The Antigravity App and CLI also read `~/.agents/skills/`, so a Codex user install is visible there too.
 - When `CLAUDE_CONFIG_DIR` is set, the script installs the Claude Code user skill under `$CLAUDE_CONFIG_DIR/skills/`. The Claude Code docs do not say that skills move with that variable. This path is an inference.
-- The script only creates, replaces or removes the `dev-orchestrator` skill folder. It never touches settings or instruction files.
+- The script uses temporary sibling directories when installing and replaces only the selected skill. It never touches settings or instruction files.
 - Claude Code picks up a new skill in the running session. If it does not appear, run `/reload-skills`. Codex detects new skills automatically. If one does not appear, restart Codex.
 
 ## Usage
@@ -202,15 +226,15 @@ In Codex, `request_user_input` requires Plan mode (`/plan`). An interactive host
 - **Subagents**: the coordinator hands bounded assignments to workers and integrates their results. Workers do not talk to each other. For independent pieces such as investigation, separate implementation areas or test review.
 - **Single Agent**: the coordinator does the task itself. For small tasks, tightly coupled changes, or sessions without parallel execution.
 
-In every mode the coordinator keeps talking to you, deciding requirements, integrating, verifying and reporting. Workers get a complete written brief, because they do not see your conversation. Each shared file has one active writer at a time.
+In every mode the coordinator keeps talking to you, deciding requirements, integrating, verifying and reporting. Workers get a complete brief regardless of whether the host shares conversation history. Each shared file has one active writer at a time.
 
-For anything larger than a small task the skill asks which mode to use; small and read-only tasks run as Single Agent, and the skill says so, so you can ask for another mode. When a mode cannot run in the current session, the skill marks it as unavailable and says why. If you choose an unavailable mode, it explains the limit and asks you to pick another. It never silently replaces a team with sequential work. In Antigravity, if you choose Agent Team, it tells you to type `/swarm <task>` and ends its turn.
+If only Single Agent can run and you did not specify a different mode, the coordinator announces it and proceeds. If your choice is unavailable, the coordinator explains why and waits for an alternative. You can pause for a compatible session. Antigravity users start a team separately with `/swarm <task>`.
 
 Enabling agent teams in Claude Code is a settings change. The skill does this only with your permission.
 
 ### Independent review
 
-- In Agent Team and Subagents modes, a worker that did not write the code reviews it. The reviewer returns two verdicts, each with findings: the change does what was asked (nothing missing, nothing unrequested), and the code is sound. A report without both verdicts is sent back.
+- In Agent Team and Subagents modes, a worker that did not write the code reviews it. The reviewer returns two verdicts, each with findings: the change does what was asked (nothing missing, nothing unrequested), and the code is sound. Both verdicts are required. Optional findings can accompany a pass. Missing essential evidence leaves the result unverified.
 - When you ask for review and fixes to existing work in either delegated mode, the reviewer sees the original change before edits. The coordinator leaves the files untouched while the reviewer works.
 - The reviewer identifies the base revision and the content examined, including relevant untracked files. The coordinator rechecks the content before accepting a verdict. Edits in place invalidate the affected review even if the commit stayed the same.
 - Each confirmed finding cites the exact code and location or identifies a missing requirement. Blocking findings must affect requirements, existing behavior, data integrity, security or permissions. Other findings go to the improvements stage.
@@ -225,7 +249,7 @@ Each check is reported as passed, failed, skipped (with the reason) or could not
 - **Harness configuration** (for example a custom agent file or a rule) only when the chosen workflow will use it. Most tasks need none. It merges into existing files instead of overwriting them, and changes global settings or permissions only with your permission.
 - **Instruction files** (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, rule files) at the end, after verification. It records only verified, durable information such as commands it ran, conventions and constraints. It keeps your own content. If nothing durable came out of the task, it leaves the files unchanged and says so.
 
-It commits, pushes or deploys only when you asked for that. The final report keeps implemented, verified and deployed as separate states.
+Commit, push, merge and deployment each require authorization. Reports distinguish implementation, tests, review, merge, deployment and live verification.
 
 ## Verification status
 
@@ -247,7 +271,7 @@ The full lists are in the "Not verified" section of each file in `skills/dev-orc
 
 ### Scenario results
 
-Across twelve rounds on 2026-12-19, 67 graded runs produced 41 passes, 25 partial results and one failure. The failed four-part feature scenario passed on rerun. The latest results for each of the 13 scenarios are below. Some reflect older skill versions.
+Across twelve rounds on 2026-12-19, 67 graded runs produced 41 passes, 25 partial results and one failure. The failed four-part feature scenario passed on rerun. These historical results cover the original 13 scenarios. The [current suite](evals/evals.json) includes seven more. See [the verification record](evals/RESULTS.md) for what ran on this revision.
 
 | Harness | Pass | Partial | Could not run | Not run |
 | --- | ---: | ---: | ---: | ---: |
@@ -265,7 +289,7 @@ Claude Code hit its weekly limit before testing the latest revision. Earlier run
 skills/dev-orchestrator/   The skill: SKILL.md (the workflow) and references/
                            (quality bar, delegation guide, one file per harness)
 scripts/                   install.sh (installer) and validate.sh (skill checks)
-tests/                     Installer, validator and offline comparison tests
+tests/                     Installer, validator, comparison and runner tests
 evals/                     Scenario evaluations: fixtures, uncommitted-work overlays,
                            runners, offline comparison, results and manual tests
 docs/research/             Source comparisons and baseline measurements
@@ -281,7 +305,7 @@ scripts/validate.sh
 tests/run.sh
 ```
 
-`scripts/validate.sh` checks the skill's frontmatter, file references and harness file headings. `tests/run.sh` runs the installer, validator and offline comparison tests in temporary directories with Node 20 or newer. See [comparing saved runs](evals/README.md#compare-saved-codex-runs) and the [research behind the changes](docs/research/2026-12-19-skill-comparison.md). CI runs both, plus `shellcheck scripts/*.sh tests/*.sh`.
+`scripts/validate.sh` checks the skill's frontmatter, file references and harness file headings. `tests/run.sh` runs the installer, validator, offline comparison and workflow tests in temporary directories with Node 20 or newer. See [comparing saved runs](evals/README.md#compare-saved-codex-runs) and the [research behind the changes](docs/research/2026-12-19-skill-comparison.md). CI runs both, plus `shellcheck scripts/*.sh tests/*.sh`.
 
 A change to the skill must keep three rules:
 

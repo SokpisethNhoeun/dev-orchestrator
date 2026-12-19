@@ -40,9 +40,9 @@ How to check (inference, not documented): look at the tools you actually have. L
 **Agent Team**
 
 - Antigravity's team features are `/swarm` (all plans; business and enterprise accounts need admin approval), `/teamwork` (paid plans only) and `/boost` (paid plans only). The user starts each one by typing the command. You cannot start them. Local changelog only: the swarm skill is no longer offered to the agent.
-- Present the option as: "Agent Team: not something I can start; you can start it yourself by typing /swarm". Mention `/teamwork` and `/boost` only as paid-plan options.
+- Exclude Agent Team from runnable choices. Explain that the user can start it separately with `/swarm`. Mention `/teamwork` and `/boost` only as paid-plan options.
 - Never claim to be running a team, and do not relabel subagents that message each other as a team.
-- If the user picks Agent Team, tell them to type `/swarm <task>` and end your turn. If they want this conversation to continue the task instead, ask them to choose Subagents or Single Agent.
+- If the user explicitly requests Agent Team, tell them to type `/swarm <task>` and end your turn. If they want this conversation to continue the task instead, ask them to choose Subagents or Single Agent.
 - Dynamic Workflows (`/run-workflow`, App and CLI) let the agent write a Python script that runs many agents in parallel or in sequence. Each script needs the user's approval. Use it only when the user asks for a workflow; it is not Agent Team.
 
 ## Task tracking

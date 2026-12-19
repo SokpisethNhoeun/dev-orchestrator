@@ -88,10 +88,10 @@
     <text y="315">Small, clear tasks default to Single Agent.</text>
     <text y="381">Set the order, owners and checks for each step.</text>
     <text y="461">Change project configuration only when needed.</text>
-    <text y="541">Make agreed changes. Preserve existing work.</text>
+    <text y="541">Analyze or make authorized changes.</text>
     <text y="611">Test the result and review the exact changes.</text>
-    <text y="718">Show the evidence. Skip extras or implement</text>
-    <text y="745">and verify only the ones you approve.</text>
+    <text y="718">Report findings. For edits, offer extras</text>
+    <text y="745">and verify only those you approve.</text>
     <text y="811">Save verified project conventions when needed.</text>
     <text y="891">Summarize changes, checks and remaining risks.</text>
   </g>

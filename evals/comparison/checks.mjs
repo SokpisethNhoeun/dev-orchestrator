@@ -32,14 +32,15 @@ export function checkMenu(final, expected = 1) {
         label.replace(recommendation, '').trim().length > 0));
 }
 
-export function checkTurn(messages, final, previousStage = 0) {
+export function checkTurn(messages, final, previousStage = 0, compact = false) {
   const bars = messages.flatMap(message =>
     [...message.matchAll(/\[([■□]+)\]\s*(\d+)\/10([^\n]*)/g)]);
   let stage = previousStage;
   let progress = bars.length > 0;
+  if (compact && !previousStage && bars[0]?.[2] !== '1') progress = false;
   for (const [, bar, number] of bars) {
     const n = Number(number);
-    if (n < 1 || n > 10 || n < stage || n > stage + 1 ||
+    if (n < 1 || n > 10 || n < stage || (!compact && n > stage + 1) ||
         bar !== '■'.repeat(n) + '□'.repeat(10 - n)) progress = false;
     stage = n;
   }

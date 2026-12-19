@@ -7,9 +7,9 @@ codex_turn() {
   local cmd=(codex exec -C "$proj" --skip-git-repo-check -s workspace-write --json
              -o "$run/turn-$n.final.txt")
   [ -n "$sid" ] && cmd+=(resume "$sid")
-  printf '%s\n' "$prompt" > "$run/turn-$n.prompt.txt"
+  printf '%s\n' "$prompt" > "$run/turn-$n.prompt.txt" || return 1
   (cd "$proj" && "${cmd[@]}" "$prompt") \
-    > "$run/turn-$n.raw.jsonl" 2> "$run/turn-$n.stderr.txt" || echo "codex exited $?" >&2
+    > "$run/turn-$n.raw.jsonl" 2> "$run/turn-$n.stderr.txt" || return $?
   if [ -z "$sid" ]; then
     node -e '
       const lines = require("fs").readFileSync(process.argv[1], "utf8").split("\n").filter(Boolean);

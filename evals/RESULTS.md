@@ -1,6 +1,13 @@
 # dev-orchestrator eval results
 
-Date: 2026-12-19
+## Scope and recovery revision · 2026-12-19
+
+- Offline checks: structural validation, Bash syntax and all 58 tests passed on Linux with Node 24.24.0. The four suites cover 22 installer cases, 19 validator cases, 8 offline comparisons and 9 workflow cases. Runner failures use local stand-ins. They measure the evaluation tooling, not agent compliance.
+- The core file went from 16,687 to 14,400 UTF-8 bytes. Optional guides add context when used. File size alone does not establish token savings or faster runs.
+- Live scenario 14 could not start on Codex CLI 0.172.0-alpha.2. The default state directory was read-only. A retry using a temporary home stopped during sandbox setup before the first model answer. The revised runner reported failure and saved the snapshot. Neither attempt was graded.
+- No new live grades for scenarios 1–20. Claude Code and Antigravity were unavailable. The [manual resilience checks](manual/resilience.md) and interactive Agent Team procedure remain unverified. Treat the earlier results below as historical.
+
+## Earlier runs · 2026-12-19
 
 | Harness | CLI version | Model |
 | --- | --- | --- |
@@ -10,7 +17,7 @@ Date: 2026-12-19
 
 Node v24.16.0. Twelve rounds ran on the same day. Round 1 used the first skill text. Round 2 reran the scenarios that a revision of SKILL.md affects, plus a new scenario 10. Round 3 reran the two scenarios that were still PARTIAL for a skill-text reason after a second, smaller revision. Round 4 ran the long scenarios on Codex and Antigravity, added scenario 11 for the review fix loop, and graded the new progress line. Round 5 reran two scenarios after a last revision of the progress line and stage 9. Round 6 tested a review of existing work (scenario 12), Codex stage 8, and a new small-task rule (scenarios 2 and 13). Round 7 verified a tightened small-task rule and stage 8 with three runs. Rounds 8 to 10 checked the stage reminders, independent review, recommended questions and the improvements checklist. Round 11 checked interactive display and final replies. Round 12 compared saved turns and verified review content. Raw transcripts were kept outside the repository and are not committed.
 
-## Current summary
+## Rounds 1–12 summary
 
 Each cell shows the latest result and the round it came from. R1 cells were run against the earlier skill text and graded with the round 1 assertions; see "Assertion changes in round 2" for what would be judged differently now.
 

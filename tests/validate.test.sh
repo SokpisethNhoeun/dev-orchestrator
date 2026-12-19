@@ -213,6 +213,23 @@ test_missing_harness_section() {
   finish_test
 }
 
+test_harness_order() {
+  local file
+  start_test "reordered headings fail"
+  make_skill_copy
+  file="$SKILL_COPY/references/harness-codex.md"
+  sed_in_place "$file" 's/^## Invocation$/## Asking the user/;t
+s/^## Asking the user$/## Invocation/'
+  expect_invalid "once, in order"
+  finish_test
+
+  start_test "duplicate headings fail"
+  make_skill_copy
+  printf '\n## Invocation\n' >> "$SKILL_COPY/references/harness-codex.md"
+  expect_invalid "once, in order"
+  finish_test
+}
+
 test_missing_mode_name() {
   start_test "harness file that never names a mode fails"
   make_skill_copy
@@ -299,6 +316,7 @@ main() {
   test_missing_referenced_file
   test_unreferenced_file
   test_missing_harness_section
+  test_harness_order
   test_missing_mode_name
   test_reports_every_failure
   test_missing_directory

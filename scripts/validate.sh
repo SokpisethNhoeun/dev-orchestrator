@@ -261,13 +261,18 @@ check_references_are_mentioned() {
 check_harness_file() {
   local file="$1"
   local label="${file#"$SKILL_DIR"/}"
-  local heading
+  local heading actual expected
 
   for heading in "${HARNESS_HEADINGS[@]}"; do
     if ! grep -Eq "^##[[:space:]]+${heading}[[:space:]]*$" "$file"; then
       fail "$label is missing heading '## $heading'"
     fi
   done
+  actual="$(awk '/^##[[:space:]]/ { sub(/^##[[:space:]]+/, ""); sub(/[[:space:]]+$/, ""); print }' "$file")"
+  expected="$(printf '%s\n' "${HARNESS_HEADINGS[@]}")"
+  if [ "$actual" != "$expected" ]; then
+    fail "$label must have exactly the required headings once, in order"
+  fi
 }
 
 check_harness_files() {
