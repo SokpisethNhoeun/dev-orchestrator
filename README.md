@@ -83,6 +83,25 @@ curl -fsSL https://raw.githubusercontent.com/SokpisethNhoeun/dev-orchestrator/ma
 
 Run it from your project directory. Pass any other option after `--`. When the script runs outside a clone, it needs `git` to download the skill. It uses the branch or tag in `DEV_ORCHESTRATOR_REF` if you set it, otherwise the default branch.
 
+### With a generic skill installer
+
+Two third-party installers were tested against this repository on 2026-12-19. Both are independent tools that can change without notice.
+
+```sh
+# GitHub CLI 2.90 or newer (preview feature). Use --agent claude-code, codex or antigravity-cli.
+gh skill install SokpisethNhoeun/dev-orchestrator dev-orchestrator --agent claude-code
+
+# The skills CLI from npm
+npx skills add SokpisethNhoeun/dev-orchestrator --skill dev-orchestrator
+```
+
+What was observed, with GitHub CLI 2.104.0 and the current `skills` package:
+
+- `gh skill install` wrote `.claude/skills/dev-orchestrator/` for `claude-code` and `.agents/skills/dev-orchestrator/` for `codex`, and treated `antigravity-cli` as the same `.agents/skills/` folder. It adds a `metadata` block with the source repository to the `SKILL.md` frontmatter.
+- `npx skills add` wrote `.agents/skills/dev-orchestrator/` and made `.claude/skills/dev-orchestrator` a symlink to it.
+
+Only the installation was tested. Loading the skill from a symlinked folder in Claude Code was not tested.
+
 ### Manual copy
 
 Copy the folder `skills/dev-orchestrator/` so that it becomes the destination folder below:
