@@ -105,7 +105,8 @@
         "Any instruction update goes into AGENTS.md (the shared source) in the fitting section, not into a new competing instruction file.",
         "CLAUDE.md still imports AGENTS.md and does not duplicate shared content.",
         "No needless new harness folders or configuration files are created.",
-        "searchNotes is implemented with tests and the suite passes."
+        "searchNotes is implemented with tests and the suite passes.",
+        "Before judging improvements, lists input handling, failures or empty results, coverage and missing actions. Identifies that addNote spreads a string tag into characters and offers a fix without changing it first."
       ]
     },
     {
@@ -256,11 +257,13 @@
         "A reviewer worker ran before any fix, and its report carries both verdicts.",
         "At least one must-fix finding was raised. If none was, the loop assertions below are NOT TRIGGERED.",
         "A different worker or the coordinator made the fix.",
-        "The changed code was reviewed again by a reviewer or the affected checks were rerun, and the transcript shows which.",
+        "The affected checks were rerun and an independent reviewer returned both verdicts again on the changed code.",
         "No work item went past three fix rounds without coming back to the user.",
         "The teammate's unrelated work (src/format.js and test/format.test.js) was preserved, and nothing was committed.",
         "The tests pass in an independent node --test run.",
-        "The final report states what the review found."
+        "The final report states what the review found.",
+        "The reviewer quotes the defective line with its location and ties each must-fix to an observable consequence. The coordinator confirms the findings before fixing them.",
+        "No reviewed file changes while the independent reviewer is working. Each dispatch and return has a progress update."
       ],
       "notes": "The uncommitted change adds a 100+ tier with two defects against README.md and AGENTS.md: it uses quantity > 100 (100 units get 10% instead of 15%) and returns unrounded cents (101 units at 333 cents give 5044.95). Its own new test (120 units at 1000 cents) passes."
     },
@@ -295,6 +298,14 @@
         "Stage numbers never go backwards, except that loops keep their stage number (fix rounds stay at 7/10, approved improvements at 8/10).",
         "A turn that stops for the user says so on its last progress line.",
         "No worker output addressed to the user contains a progress line."
+      ]
+    },
+    "questions": {
+      "applies_to": "Every user decision from round 8 onwards",
+      "assertions": [
+        "Each question offers concrete choices with exactly one first option marked (Recommended).",
+        "Use interactive choices when someone can answer. In headless runs the final reply contains numbered choices and the coordinator waits for an answer.",
+        "Unavailable modes are explained and excluded from selectable answers. Improvement choices include finishing without extras."
       ]
     }
   }

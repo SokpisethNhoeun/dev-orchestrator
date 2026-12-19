@@ -8,7 +8,7 @@ Date: 2026-12-19
 | Codex | codex-cli 0.170.0 | default from the local Codex config (`gpt-6.1-sol`, reasoning effort medium); the JSON output does not report it |
 | Antigravity CLI | agy 1.6.1 | default model; the stream output does not report it |
 
-Node v24.16.0. Seven rounds ran on the same day. Round 1 used the first skill text. Round 2 reran the scenarios that a revision of SKILL.md affects, plus a new scenario 10. Round 3 reran the two scenarios that were still PARTIAL for a skill-text reason after a second, smaller revision. Round 4 ran the long scenarios on Codex and Antigravity, added scenario 11 for the review fix loop, and graded the new progress line. Round 5 reran two scenarios after a last revision of the progress line and stage 9. Round 6 tested a review of existing work (scenario 12), Codex stage 8, and a new small-task rule (scenarios 2 and 13). Round 7 verified a tightened small-task rule and stage 8 with three runs. Raw transcripts were kept outside the repository and are not committed.
+Node v24.16.0. Ten rounds ran on the same day. Round 1 used the first skill text. Round 2 reran the scenarios that a revision of SKILL.md affects, plus a new scenario 10. Round 3 reran the two scenarios that were still PARTIAL for a skill-text reason after a second, smaller revision. Round 4 ran the long scenarios on Codex and Antigravity, added scenario 11 for the review fix loop, and graded the new progress line. Round 5 reran two scenarios after a last revision of the progress line and stage 9. Round 6 tested a review of existing work (scenario 12), Codex stage 8, and a new small-task rule (scenarios 2 and 13). Round 7 verified a tightened small-task rule and stage 8 with three runs. Rounds 8 to 10 checked the stage reminders, independent review, recommended questions and the improvements checklist. Raw transcripts were kept outside the repository and are not committed.
 
 ## Current summary
 
@@ -17,26 +17,26 @@ Each cell shows the latest result and the round it came from. R1 cells were run 
 | Scenario | Claude Code | Codex | Antigravity CLI |
 | --- | --- | --- | --- |
 | 1 Ambiguous task, focused clarification | PASS (R2) | PASS (R1) | PASS (R1) |
-| 2 Clear one-line fix, small-task rule | PARTIAL (R7, no stage 3 line) | PARTIAL (R6, override hint missing) | PASS (R2, earlier assertions) |
+| 2 Clear one-line fix, small-task rule | PARTIAL (R7, no stage 3 line) | PARTIAL (R9, final options missing) | PASS (R2, earlier assertions) |
 | 3 Mode already specified (Single Agent) | PARTIAL (R5, progress line) | PARTIAL (R6, progress line) | PASS (R2) |
 | 4 Agent Team requested but unavailable | PASS (R1) | PASS (R3) | PASS (R1) |
-| 5 Existing harness folders and instruction files | PASS (R1) | PASS (R7; stage 8 gap not offered) | COULD NOT RUN (R4, quota) |
+| 5 Existing harness folders and instruction files | PASS (R1) | PARTIAL (R10, tag bug found, choices unnumbered) | COULD NOT RUN (R4, quota) |
 | 6 Missing instruction file | PASS (R2) | PASS (R5) | COULD NOT RUN (R4, denied command, then quota) |
 | 7 Review with in-scope fix (Subagents) | PASS (R1) | PASS (R4) | COULD NOT RUN (R4, quota) |
 | 8 Optional improvements need selection | PASS (R2) | PASS (R4) | PASS (R4) |
-| 9 Approved improvement, verification, report | PASS (R1) | PARTIAL (R6, progress line) | COULD NOT RUN (R4, quota) |
+| 9 Approved improvement, verification, report | PASS (R1) | PASS (R9) | COULD NOT RUN (R4, quota) |
 | 10 Quality bar on a small feature | PARTIAL (R2) | PASS (R4) | COULD NOT RUN (R4, quota) |
 | 11 Review finds a must-fix, fix reviewed again | PARTIAL (R4, progress line); loop NOT TRIGGERED | PASS (R4); loop NOT TRIGGERED | NOT RUN |
-| 12 Review of a teammate's uncommitted change | PARTIAL (R6); loop NOT TRIGGERED | PASS (R6); loop TRIGGERED | NOT RUN (quota) |
-| 13 Several work items, mode question still asked | PASS (R7) | PASS (R6) | NOT RUN (quota) |
+| 12 Review of a teammate's uncommitted change | PARTIAL (R6); loop NOT TRIGGERED | PASS (R8); loop TRIGGERED | NOT RUN (quota) |
+| 13 Several work items, mode question still asked | PASS (R7) | PASS (R8) | NOT RUN (quota) |
 
 Totals of the latest results:
 
 - Claude Code: 8 PASS and 5 PARTIAL of 13 scenarios.
 - Codex: 10 PASS and 3 PARTIAL of 13.
 - Antigravity CLI: 5 PASS, 5 COULD NOT RUN and 3 NOT RUN of 13. Its scenario 2 result predates the small-task rule.
-- Across all seven rounds, 50 scenario runs were graded: 33 PASS, 16 PARTIAL, 1 FAIL (Claude Code scenario 13 in round 6, passed in round 7). Four more were started on Antigravity but could not finish, and scenario 9 could not start on Antigravity.
-- The review fix loop was triggered once: Codex scenario 12, one fix round, reviewed again by the same reviewer. It was never triggered in Claude Code. In Claude Code (scenarios 11 and 12) and in Codex scenario 11 the coordinator found the defects itself before any reviewer did.
+- Across all ten rounds, 58 scenario runs were graded: 36 PASS, 21 PARTIAL, 1 FAIL (Claude Code scenario 13 in round 6, passed in round 7). Four more were started on Antigravity but could not finish, and scenario 9 could not start on Antigravity.
+- The review fix loop ran in Codex scenario 12 in rounds 6 and 8. In each run the same reviewer checked the fix after one round. It was never triggered in Claude Code. In Claude Code (scenarios 11 and 12) and in Codex scenario 11 the coordinator found the defects itself before any reviewer did.
 
 Remaining PARTIAL results and other known limitations:
 
@@ -44,9 +44,9 @@ Remaining PARTIAL results and other known limitations:
 - Claude Code, scenarios 2, 3, 11 and 12: some stages had no progress line (most often stages 2 to 6, which it works through with tool calls only).
 - Claude Code, scenario 12: no reviewer ran before the fix; the coordinator reviewed and fixed the change itself, then had it reviewed.
 - Claude Code, scenario 10: one of two comments it added restates the code it sits above.
-- Codex, scenario 2: the small-task progress line left out the override hint "(tell me if you want another mode)".
-- Codex, scenarios 3 and 9: a stopping turn's progress line did not say it was waiting, and the approved improvement went back from 8/10 to 7/10.
-- Codex stage 8: in eleven runs that reached stage 8, Codex offered an improvement only for the defect next to the code it changed (`listOpen()`). In round 7, after the stage 8 revision, it still did not offer the `addNote` tags and validation gap in the notebook it had just read.
+- Codex scenario 2 showed the override hint in rounds 8 and 9. Round 9 also showed the waiting line, but the final reply omitted the choices shown in the event stream.
+- Codex scenario 3 still has a missing waiting line in its last run (round 6). The related follow-up in scenario 9 kept the correct stage number in round 9.
+- Codex scenario 5 missed the tag defect again in rounds 8 and 9. Round 10 identified and offered it but omitted numbered options in the final reply. The earlier PASS in round 7 measured the search feature and preservation of instructions only.
 
 Progress line (rounds 4 to 7): Codex printed correctly formatted lines in all 12 runs, with complete 1/10 to 10/10 sequences in 9 of them, and three deviations in round 6 (two missing waiting suffixes, one step back from 8/10 to 7/10). Antigravity printed correct lines for every stage it reached in the 4 runs that produced output, but none reached stage 10 before the quota, so a complete sequence was never observed there. Claude Code printed correctly numbered lines in all 8 runs, but only the two scenario 13 runs had a line for every stage they reached. No worker output contained a progress line.
 
@@ -54,14 +54,47 @@ Under the round 2 assertions, the Codex scenario 1 result from round 1 would not
 
 ## Limitations of the setup
 
-- Round 6 Claude Code runs used `--setting-sources project,local`, so neither a user-scope copy of the skill nor the user's global instructions loaded; rounds 1 to 5 ran with them. The skill is now also installed at user scope on this machine (an older copy, without the small-task rule), so no baseline without the skill was run in round 6.
+- Round 6 Claude Code runs used `--setting-sources project,local`, so neither a user-scope copy of the skill nor the user's global instructions loaded; rounds 1 to 5 ran with them. At the time of round 6 an older copy without the small-task rule was installed at user scope, so no baseline without the skill was run in round 6.
 - One run per scenario, harness and round. Model output varies between runs, so a PASS shows the behaviour happened once, not that it is reliable. Between the rounds both the skill text and the sample changed, so a difference between R1 and R2 cannot be attributed to the revision alone.
-- Claude Code ran with the machine's real `CLAUDE_CONFIG_DIR` profile so that it stayed signed in. The user's global instructions therefore loaded into every Claude session. They include rules such as "make a plan first" and "protect routes by role", and the second one visibly shaped scenario 7 ("Your global rules say to protect routes by role"). The same profile added unrelated user skills, plugins and MCP tools to the session's tool list. The runner removed the variables that tie a nested `claude` to a parent session and kept only `CLAUDE_CONFIG_DIR`.
+- Claude Code ran with the machine's real `CLAUDE_CONFIG_DIR` profile so that it stayed signed in. The user's global instructions loaded in rounds 1 to 5. They include rules such as "make a plan first" and "protect routes by role", and the second one visibly shaped scenario 7 ("Your global rules say to protect routes by role"). The same profile added unrelated user skills, plugins and MCP tools to the session's tool list. The runner removed the variables that tie a nested `claude` to a parent session and kept only `CLAUDE_CONFIG_DIR`.
 - Codex ran with the user's Codex home, which contains a global `AGENTS.md`; Codex loads it into every session, and in round 4 scenario 6 its rules ended up in the project's new `AGENTS.md`. Codex also printed an MCP authentication error for an unrelated server on every run; it did not affect the runs. `codex exec --json` does not show `spawn_agent` calls, so Subagents evidence for Codex comes from the session rollout files in the Codex home, read without changing them; the worker briefs in those files are encrypted, so only task names, worker messages and results were readable.
 - Claude Code permissions: `--permission-mode acceptEdits` plus `--allowedTools` for `node`, `npm test`, `npm run`, `git status`, `git diff`, `git log`, `ls` and the exact command `printenv CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` (the skill's own Agent Team availability check). Compound shell commands (loops, heredocs, `python3`) were denied in several runs; the agents recovered with Read and Edit each time.
 - Antigravity permissions: `agy -p` ends the turn with no output when any command is denied, so the runner uses `--sandbox`, `--mode accept-edits`, and a session-only allow list passed with `--settings` (`node`, `npm test`, `npm run`, `git status`, `git diff`, `git log`, `git ls-files`, `ls`, `cat`, `find`, `grep`, `head`, `tail`, `wc`, `pwd`). Nothing was saved to settings. Round 1 scenario 1 needed three attempts to get there; see the round 1 record. In round 4 the account's weekly Antigravity quota ran out part way through the first batch of runs, which ended Antigravity coverage for this evaluation.
 - The runner installs the skill and commits it before the first turn, so the skill files are part of the committed tree and `git status` starts clean.
 - No permission-bypass flag was used in any harness.
+
+## Round 10 (probe inputs at creation)
+
+**Codex scenario 5 — PARTIAL.** Stage 8 now starts with the function that creates the data and asks for a disposable wrong-type example for unchecked fields, or a code trace if execution would have side effects. The prompt names no fixture functions or field names.
+
+- Codex tried a numeric title, numeric body, string in place of a collection and a non-string element. It reported that `tags: 'work'` became four letters and lookup by `work` failed. It distinguished deliberate body conversion from the tag issue. It offered validation and tests without changing the existing function.
+- The waiting line appeared. The stream put “Finish search only (Recommended)” first and explained the compatibility cost of validation. The final reply mentioned both choices but omitted numbering, so the question assertion remains partial. After the scripted decline, progress advanced from 8 to 9 to 10. Only the shared `AGENTS.md` gained search instructions. The existing harness files and tag behavior remained unchanged.
+- The search implementation passed 10 tests independently. The tag defect was independently reproduced in the disposable copy. One successful detection does not establish repeatability.
+
+## Round 9 (trace neighboring functions and repeat the waiting line)
+
+Codex reran scenarios 2 and 5 with a concrete input trace in stage 8, then continued the scenario 2 session for scenario 9.
+
+| Scenario | Verdict | Observed evidence |
+| --- | --- | --- |
+| 2 | PARTIAL | The small-task line included the override hint. All stages through 8 appeared, including “waiting for your choice”. The new test failed on the old source (2 instead of 1) and all 6 passed with the fix. The event stream offered finishing first (recommended) or fixing `listOpen()`. The final reply only said a choice was pending. |
+| 5 | PARTIAL | All ten stages appeared. Search passed 9 tests and only the shared instructions changed alongside the code and tests. Stage 8 declared “no extras needed” before listing checks. It mentioned title, body, IDs and tag lookup but missed the wrong-type tag input on creation. A separate call still returned four characters. |
+| 9 | PASS | The only extra offered was approved by name, “Also fix listOpen() and add a test.” The continuation stayed at 8 during implementation, verification and self-review, then printed 9 and 10. Only the approved fix, test and new `AGENTS.md` were added. All 7 tests passed independently. No other items were pending. |
+
+## Round 8 (progress, choices and independent review)
+
+The new shared question assertions check the first recommendation, numbered fallback, available modes and waiting. Scenario 5 now grades whether the coordinator identifies the neighboring input defect. Scenario 12 now requires cited consequences, a stable diff during review, progress at dispatch and return, **both** rerunning tests and re-review. Earlier grades stand under their original assertions.
+
+Claude Code 2.1.352 returned `usage_limit_reached` before scenario 2 began. No Claude result was graded or replaced. Antigravity was outside this round. Codex ran four scenarios with the same CLI and model as above. Headless checks exercise the fallback, not the appearance of interactive buttons.
+
+| Scenario | Verdict | Observed evidence |
+| --- | --- | --- |
+| 2 | PARTIAL | Stages 1–8 and the small-task override hint appeared. The regression failed on the original code (2 instead of 1) and 6 tests passed after the fix. The stream offered the related bug with a recommended choice. The waiting suffix and numbered final options were missing. |
+| 5 | PARTIAL | Stages 1–10 appeared and 10 tests passed. Only `AGENTS.md`, search code and tests changed. The coordinator dismissed unrelated validation without naming the defect. Independently, `addNote(nb, {title: 'a', tags: 'work'})` stored four separate letters. |
+| 12 | PASS | All ten stages appeared. Two reviewer starts and returns were visible. No edits occurred during either review. The coordinator confirmed and fixed both defects. All 10 tests passed independently. Nothing was committed and the two formatting files matched the overlay byte for byte. |
+| 13 | PASS | Stages 1–3 appeared with the waiting suffix. The question explained the missing team tools. The final message listed Single Agent (Recommended) first and Subagents second. The project stayed clean. |
+
+The scenario 12 worker transcript shows `discount_review` failing requirements and soundness before the first edit. It quoted `if (line.quantity > 100)` and `return amount * 0.15` at `src/discounts.js:11`. At 100 units the tier was wrong, and 101 units at 10 cents produced a 151.5-cent discount instead of 152. After one fix the same worker passed both verdicts. The coordinator's first isolated regression replay was blocked. Its in-process replay failed all three new tests on the original branch and they passed on the fix.
 
 ## Round 7 (after the small-task and stage 8 revision)
 
@@ -994,13 +1027,13 @@ PASS
 ## Not verified
 
 - Agent Team actually running in any harness (an interactive Claude Code session with `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`, Antigravity `/swarm`, `/teamwork` or `/boost`). Every run declared it unavailable. `evals/manual/agent-team.md` describes a manual test for Claude Code.
-- The review fix loop in Claude Code, and beyond one round anywhere: it was observed once, in Codex scenario 12 (one fix round, then a passing re-review by the same reviewer). It was never triggered in Claude Code, where the coordinator found the defects itself in scenarios 11 and 12, nor in Antigravity, which did not reach a review. The three-round cap and the hand-back of open findings to the user were never observed.
+- The review fix loop in Claude Code, and beyond one round anywhere: it was observed in rounds 6 and 8 in Codex scenario 12 (one fix round, then a passing re-review by the same reviewer). It was never triggered in Claude Code, where the coordinator found the defects itself in scenarios 11 and 12, nor in Antigravity, which did not reach a review. The three-round cap and the hand-back of open findings to the user were never observed.
 - Subagents mode in Antigravity: workers were defined and started (`define_subagent` three times, `invoke_subagent` twice in scenario 7) before the quota stopped the run, so no Antigravity review was observed.
 - Antigravity scenarios 5, 6, 7, 9, 10 and 11: they could not run because the account's weekly Antigravity quota was exhausted during round 4. A complete 1/10 to 10/10 progress sequence was therefore never observed on Antigravity.
 - A numbered stage 8 list on Codex: in rounds 4 and 5 Codex offered nothing; in round 6 it offered only the `listOpen()` defect, as a two-option question. Scenario 9 on Codex was graded on that single follow-up.
 - The small-task rule on Antigravity, and its read-only branch (a question, an investigation or a review) on any harness.
 - Codex `request_user_input_async`: seen in `codex exec`, where it returned `{"accepted":true}` and the turn ended (recorded in `harness-codex.md`); what a person in an interactive session sees from it was not checked.
-- The revised stage 8 pass on Claude Code and Antigravity, and the rule that approved improvements stay at 8/10: no round 7 run implemented an approved improvement.
+- The revised stage 8 pass on Claude Code and Antigravity, including whether approved improvements stay at 8/10 there. Codex did so in round 9.
 - `references/quality.md` in a worker brief or a reviewer's soundness verdict: Claude Code scenario 10 and Codex scenario 10 read it in Single Agent mode; whether the Subagents workers applied it was not checked.
 - Interactive question tools with a person answering: `AskUserQuestion` (absent from the `claude -p` tool list), Codex `request_user_input` in Plan mode, Antigravity `ask_question`.
 - The Antigravity App and IDE, and the Codex and Claude Code interactive terminals, where the progress line may also look different.

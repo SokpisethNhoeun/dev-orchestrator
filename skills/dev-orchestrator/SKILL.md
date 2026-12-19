@@ -35,6 +35,8 @@ The user should be able to see at any moment where the task stands. At the momen
 
 Send it as plain text, not inside code formatting, and send it even for a stage you work through without saying anything else. Do not save the lines up for the final message: a progress bar that arrives together with the report tells the user nothing while the work is running.
 
+Each stage below opens with its own line. The reminder is repeated on purpose: the line is easiest to forget in the middle of a run of tool calls, which is exactly when the user has nothing else to look at.
+
 The bar has ten cells and the number of filled cells equals the stage number. Keep the line to the stage name and a few words; details go in the text below it. Use these stage names: 1 Understand, 2 Clarify, 3 Choose mode, 4 Plan, 5 Harness setup, 6 Implement, 7 Verify and review, 8 Improvements, 9 Update instructions, 10 Report. When you answer in another language, translate the name and keep the bar and the numbers.
 
 - A stage with nothing to do still gets its line, with the reason after the name: `[■■□□□□□□□□] 2/10 Clarify: nothing to ask`. Several short stages can share one message, each on its own line.
@@ -49,7 +51,7 @@ If the harness has task tracking, keep it in step with the stages as well. The p
 
 Every question you put to the user is a choice question with one recommended answer. This holds at stages 2, 3 and 8, when the skill was invoked without a task, and for any other question. The user should be able to answer with one click or one number and never has to compose a reply.
 
-When the session has a question tool, it is the only way you ask. Do not ask in ordinary prose while that tool is available, and do not end a message with a question outside it. The harness reference file names the tool.
+When someone can answer through a question tool in this session, it is the only way you ask. Do not ask in ordinary prose while that tool is available, and do not end a message with a question outside it. The harness reference file names the tool.
 
 - Give each question two to four concrete options. Keep each label to a few words and put the explanation in the option's description.
 - Exactly one option is your recommendation. Put it first and mark it "(Recommended)". When you have no strong reason to prefer one, recommend the option that is cheapest to undo and say that is the reason.
@@ -57,11 +59,13 @@ When the session has a question tool, it is the only way you ask. Do not ask in 
 - Leave room for an answer you did not list. Most question tools add a free-text choice themselves; if yours does not, add one.
 - The user may see only the question dialog, so write each question to be understood on its own, without the text around it.
 - At stage 3 the options are the modes this session can run. Name each unavailable mode and its reason in the question text, because an option that cannot be chosen misleads.
-- At stage 8 let the user pick several items when the tool allows it, mark the items you recommend, and include an option to finish without extras.
+- At stage 8 let the user pick several items when the tool allows it, mark just the first choice as recommended, and include an option to finish without extras.
 
 When the session has no question tool, when nobody can answer in this turn, or when the tool reports the question as skipped, ask the same choice question in plain text: numbered options, the recommended one first and marked, so the user can reply with a number. Then end the turn. An open question with no options is never the fallback.
 
 ## 1. Understand the task
+
+Send this line first, as plain text, before any tool call of this stage: `[■□□□□□□□□□] 1/10 Understand`
 
 Before changing application code:
 
@@ -80,11 +84,13 @@ Keep four kinds of knowledge apart, because they earn different treatment:
 | Routine decision | A technical detail inside a clear task. Decide it from project conventions and move on. |
 | Open question | Something only the user can decide. Ask (stage 2). |
 
-While inspecting you will often notice problems the request did not mention, such as the same bug in a neighbouring function. Scope is what must change for the requested outcome to be true. If the outcome cannot be true without fixing the problem, it is in scope: fix it and say so. Otherwise it is not a decision to put to the user before the work, either as a clarification question or attached to the mode question. Leave it alone, finish the requested work, and raise it in stage 8. Interrupt the user about it earlier only when it blocks the task or is dangerous to leave, such as data loss or a security hole.
+While inspecting you will often notice problems the request did not mention, such as the same bug in a neighbouring function. Scope is what must change for the requested outcome to be true. If the outcome cannot be true without fixing the problem, it is in scope. Plan to fix it during implementation and say so. Otherwise it is not a decision to put to the user before the work, either as a clarification question or attached to the mode question. Leave it alone, finish the requested work, and raise it in stage 8. Interrupt the user about it earlier only when it blocks the task or is dangerous to leave, such as data loss or a security hole.
 
 For a substantial task, tell the user the goal and intended approach in a few sentences. For a simple one, skip this.
 
 ## 2. Clarify what only the user can decide
+
+Send this line first, as plain text, before any tool call of this stage: `[■■□□□□□□□□] 2/10 Clarify`
 
 Ask when a requirement is unclear or an important decision is missing: user-visible behavior, business rules, roles and permissions, data meaning or retention, compatibility, external integrations, deployment targets, scope or success criteria.
 
@@ -99,6 +105,8 @@ Once the user answers, record the decision, pass it to every agent it affects, a
 If the task is already clear, ask nothing here and go to stage 3.
 
 ## 3. Let the user choose the execution mode
+
+Send this line first, as plain text, before any tool call of this stage: `[■■■□□□□□□□] 3/10 Choose mode`
 
 Do this once the requirements are clear. If stage 2 raised questions, wait for those answers first, because the right mode depends on what is being built.
 
@@ -118,12 +126,9 @@ For every other task, check which agent capabilities the current session has, th
 
 Mark any mode the session cannot run as unavailable and say why in a few words. Give a short recommendation based on the task, its dependencies, the likely coordination overhead and the tools available. Ask through the question tool as described under Questions. Where there is none, the plain-text form looks like this:
 
-> Recommended: Subagents, because investigation and test review can run independently.
->
-> Which mode would you like?
-> 1. Agent Team (unavailable here: this session has no team tools)
-> 2. Subagents
-> 3. Single Agent
+> Agent Team is unavailable because this session has no team tools. Which mode would you like?
+> 1. Subagents (Recommended) — investigation and test review can run independently.
+> 2. Single Agent — I do the work and review it myself.
 
 This question carries the mode choice and nothing else. Wait for the selection. When you cannot receive an answer in this turn, or a question tool reports the question as skipped, end the turn with the question in plain text; do not pick for the user.
 
@@ -136,11 +141,15 @@ Rules for the choice:
 
 ## 4. Plan
 
+Send this line first, as plain text, before any tool call of this stage: `[■■■■□□□□□□] 4/10 Plan`
+
 Write a plan proportional to the task: work items, dependencies, an owner for each item, affected files or components, how each item will be verified, and any decisions still open. For a small task this is a few lines.
 
 Use the harness's task tracking if it has one. Create a tracking file only when the task is long enough to need a handoff (see Continuity).
 
 ## 5. Prepare harness configuration only when needed
+
+Send this line first, as plain text, before any tool call of this stage: `[■■■■■□□□□□] 5/10 Harness setup`
 
 Some workflows need project configuration: a skill folder, a custom agent definition, a rule or instruction file, a workflow or command adapter. Possible homes include `.claude/`, `.agents/`, `.agent/`, `.codex/` and `.gemini/`, but these are candidates and the right path depends on the harness. Take paths and formats from the harness reference file and from what already exists in the repository.
 
@@ -154,6 +163,10 @@ Most tasks need nothing here. An inline brief to a worker is usually enough, and
 
 ## 6. Implement
 
+Send this line first, as plain text, before any tool call of this stage: `[■■■■■■□□□□] 6/10 Implement`
+
+When asked to review and fix existing work in Agent Team or Subagents mode, first send the untouched change for independent review using `references/delegation.md`. Wait for both verdicts before editing, so the reviewer sees the original defects. Show the worker updates at 6/10. Have the fixes reviewed at stage 7.
+
 Implement the agreed behavior with the project's established patterns. Read `references/quality.md` before writing code; it is the quality bar for everything the task touches, and the parts that apply depend on the task. Keep the change focused: no unrelated features, refactors, dependencies or configuration changes. Commit, push or deploy only when the user asked for it, since those reach beyond the working tree.
 
 In Agent Team or Subagents mode, read `references/delegation.md` before assigning work. The essentials:
@@ -163,8 +176,11 @@ In Agent Team or Subagents mode, read `references/delegation.md` before assignin
 - Product questions from workers come back to you. You ask the user once; workers do not ask overlapping questions.
 - Use the smallest number of agents that helps, within the user's preferences and the runtime's limits. Nested delegation only when you assigned it and the harness supports it.
 - Track blocked and failed work. Find out why something failed before retrying or reassigning it. If the task changes or the user cancels, stop or redirect the affected workers.
+- Send the stage line again, with the count, right before you start each worker and when each one returns: `[■■■■■■□□□□] 6/10 Implement: starting worker 2 of 3, tests`, then `[■■■■■■□□□□] 6/10 Implement: 2 of 3 workers done`. A worker can run for minutes, and this line is the only sign the user gets that the task is moving.
 
 ## 7. Verify and review
+
+Send this line first, as plain text, before any tool call of this stage: `[■■■■■■■□□□] 7/10 Verify and review`
 
 Inspect what workers return and integrate it yourself. Agents agreeing with each other is not proof that a result is right.
 
@@ -172,30 +188,56 @@ Verify the combined result with the checks that fit the actual risk: focused beh
 
 Then review the implementation against the original requirements, the existing behavior and the parts of `references/quality.md` that apply. Who reviews depends on the mode:
 
-- In Agent Team or Subagents mode, a worker that did not write the code reviews it. An author tends to confirm its own work, so an independent reading catches what the author cannot. The reviewer returns two verdicts, each with its findings: the change does what was asked, with nothing missing and nothing unrequested, and the code is sound. A report without both verdicts is not a review, so send it back. `references/delegation.md` describes the review loop.
-- In Single Agent mode you review your own work. Reread the diff against the requirements as if someone else wrote it, and say in the report that the review was your own.
+- In Agent Team or Subagents mode, a worker that did not write the code reviews it. An author tends to confirm its own work, so an independent reading catches what the author cannot. It is the one fresh reading the task gets: do not skip it, and do not replace it with your own reading of the diff, however clean the diff looks. The reviewer returns two verdicts, each with its findings: the change does what was asked, with nothing missing and nothing unrequested, and the code is sound. A report without both verdicts is not a review, so send it back. `references/delegation.md` describes the review loop.
+- In Single Agent mode you review your own work. Reread the diff against the requirements as if someone else wrote it, and say in the report that the review was your own, which is weaker than an independent one.
 
-Fix defects inside the authorized scope, rerun the checks they affect, and have the fix reviewed again. If a work item still fails review after three fix rounds, stop and bring the open findings to the user instead of looping.
+For independent review, send `[■■■■■■■□□□] 7/10 Verify and review: reviewer running` before dispatch and update it on return. Keep 8/10 during approved improvements. Leave the files under review alone until the verdict arrives, because a concurrent edit invalidates the review. Send subsequent changes to the reviewed code back for another review.
+
+If a reviewer fails to start, try another available independent worker. If none can run, explain the blocker and ask before switching to Single Agent. A self-review cannot satisfy an independent review request.
+
+Findings follow the same rules in every mode:
+
+- A finding is must-fix when shipping the change as it is would leave a requirement unmet, break behavior that worked before, lose or corrupt data, or open a security or permission hole.
+- Everything else is optional and does not block, including any finding whose only claim is that the code could be better. Optional findings become candidates for stage 8.
+- For each confirmed finding, quote the exact line and location, or for missing behavior quote the requirement and identify the gap. Check this evidence before acting, because a reviewer can be wrong too.
+
+Fix must-fix findings inside the authorized scope, rerun the checks they affect, and have the fix reviewed again. If a work item still fails review after three fix rounds, stop and bring the open findings to the user instead of looping.
 
 Report each check as exactly one of: passed, failed, skipped (and why), or could not run (and the exact limitation). Never invent test results, deployments, screenshots, reviews or live verification.
 
 ## 8. Offer improvements, once
 
-After the requested work is implemented, tested and reviewed, look at the affected feature the way its user would, and collect meaningful additions: related problems you noticed and left alone in stage 2, a missing step in the user's workflow, clearer interaction, loading, empty, error and success states, validation and edge cases, permissions and security, accessibility, performance, reliability, maintainability, essential documentation.
+Send this line first, as plain text, before any tool call of this stage: `[■■■■■■■■□□] 8/10 Improvements`
 
-Make this a real pass before deciding there is nothing. Reread the files you changed and the functions next to them, and ask of each: what happens with bad input, with nothing to show, and when the operation fails, and is there an action its user would expect that is missing. Finding nothing after that pass is a fine result.
+After the requested work is implemented, tested and reviewed, look at the affected feature the way its user would, and collect meaningful additions: related problems you noticed and left alone in stage 1, a missing step in the user's workflow, clearer interaction, loading, empty, error and success states, validation and edge cases, permissions and security, accessibility, performance, reliability, maintainability, essential documentation.
 
-Separate two things. An unfinished original requirement or an in-scope defect is part of the task, so finish it and do not offer it as an extra. An optional enhancement goes to the user.
+List before you judge. Start with the function that creates or updates the data this feature reads. A bad value can be stored successfully and only cause trouble when another function reads it.
 
-If there are worthwhile enhancements, present a short prioritized list, normally three to five at most. For each: what would change, why it helps, the rough effort, and any tradeoff or dependency. Then ask which to do before implementing any and before the final report, offering: implement selected items, implement all, adjust a suggestion, or finish without extras. Wait for the answer. A skipped or empty reply is not a decline, so end the turn with the list and the question.
+1. List its public input fields, including optional ones. For each field copied, converted or iterated without a type check, try a plausible wrong type in a disposable local example. If running it would have side effects, trace the code instead.
+2. Show the result as `function(field) → unexpected input → actual effect`. Distinguish deliberate conversions from silent corruption, using the project contract. Follow the data to the changed function and neighboring readers.
+3. Only then decide what to offer. "Outside the diff" explains why a defect needs permission to fix, not why it should disappear from the list.
+
+In this compact checklist, cover:
+
+- each value that comes in from outside, such as an argument, user input, or file or network data, and what the code does when it is missing, empty, of the wrong type or out of range;
+- each operation that can fail or find nothing, and what the user sees when it does;
+- each behavior you added or changed that no test exercises;
+- each action a user of the feature would expect next that is not there;
+- the optional findings from the stage 7 review.
+
+Then classify each entry. An unfinished original requirement or a defect in the requested work is part of the task, so fix it as in stage 7 and do not offer it as an extra. Offer concrete related defects and worthwhile enhancements for approval. Anything else is set aside with a one-line reason, so that nothing you saw is dropped silently. Finding nothing to offer after this pass is a fine result, and the list is what makes it believable.
+
+If there are worthwhile enhancements, present a short prioritized list, normally three to five at most. For each: what would change, why it helps, the rough effort, and any tradeoff or dependency. Then ask which to do before implementing any and before the final report, offering: implement selected items, implement all, adjust a suggestion, or finish without extras. Wait for the answer. Before asking, send `[■■■■■■■■□□] 8/10 Improvements: waiting for your choice`. In a non-interactive run, put the numbered options in the final message itself, with exactly one first option marked "(Recommended)". A skipped or empty reply is not a decline.
 
 - If the user selects some: update the plan, continue in the same execution mode, implement, then verify and review them as in stage 7. The progress line stays at 8/10 while you do, then moves on to 9/10 and 10/10.
 - If the user declines: go on to stage 9.
-- If you find nothing meaningful: do not invent suggestions. Go on, and note in the final report that you looked and have none.
+- If you find nothing meaningful: do not invent suggestions. Go on, and say in the final report what you checked and what you set aside.
 
 One round by default. Do not start another round of suggestions unless the user asks for more.
 
 ## 9. Update project instructions
+
+Send this line first, as plain text, before any tool call of this stage: `[■■■■■■■■■□] 9/10 Update instructions`
 
 Do this last, after verification and after any approved improvements, so the files describe what was actually delivered.
 
@@ -213,11 +255,13 @@ Leave the files unchanged only when they already cover the commands you used and
 
 ## 10. Final report
 
+Send this line first, as plain text, before any tool call of this stage: `[■■■■■■■■■■] 10/10 Report` The report follows the line in the same message.
+
 Lead with the outcome. Then include what applies:
 
 - What was implemented and why it satisfies the request.
 - Verification performed and the actual result of each check.
-- Improvements accepted, completed or deferred, or that you looked and suggested none.
+- Improvements accepted, completed or deferred. If you suggested none, what you checked and what you set aside, one line each.
 - Harness folders or configuration created or updated.
 - Instruction files updated and what changed in them.
 - Remaining limitations or blockers.

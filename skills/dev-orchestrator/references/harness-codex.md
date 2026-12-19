@@ -1,6 +1,6 @@
 # Codex
 
-Verified against Codex documentation and source (CLI 0.170.0 locally, 0.179.0 latest) on 2026-12-19, and by live `codex exec` runs on CLI 0.170.0 on 2026-12-19, including Single Agent and Subagents runs.
+Verified against Codex documentation and source (CLI 0.170.0 locally, 0.179.0 latest) on 2026-12-19, and by live `codex exec` runs on CLI 0.170.0 on 2026-12-19, including Single Agent and Subagents runs. Interactive tool availability also checked against the Orca session tool descriptions on 2026-12-19.
 When this file and the current session disagree, trust what the session shows: your tool list, tool descriptions and tool errors.
 
 Claims marked "(source)" come from the openai/codex source code, not the documentation. Claims marked "(inference)" are conclusions drawn from documented or source facts and were not observed directly. Claims marked "(observed)" come from those live runs.
@@ -15,12 +15,12 @@ Claims marked "(source)" come from the openai/codex source code, not the documen
 
 ## Asking the user
 
-- Clickable options exist in Codex through `request_user_input`, which works only in Plan mode. In a normal session the skill asks in numbered text and the user replies with a number. Some sessions also expose `request_user_input_async` (observed in `codex exec`, below); what a person sees from it in an interactive session was not checked.
+- In an interactive session, check both question tools. Use `request_user_input` when available in Plan mode. If only `request_user_input_async` is usable, supply the question and recommended-first options there. The Orca session tool description says the reply arrives separately. Acknowledgement alone does not answer the question.
 - The structured question tool is `request_user_input`. It takes `questions`, one to three items, each with `id`, `header`, `question` and `options` (each option has `label` and `description`).
 - It works only in Plan mode, which the user enters with `/plan`. In any other mode a call fails with an error saying the tool is unavailable in that mode (source). Its tool description names the modes it works in.
 - Only the root thread can use it. Subagents get "request_user_input can only be used by the root thread" (source).
 - When the tool is available, use it for every question and follow the core "Questions" rules: at stage 3 offer only the modes this session can run and name the unavailable ones in the question text.
-- When the tool is missing or unavailable in the current mode, ask every question as plain numbered text, with the options listed and the recommended one first, and end your turn. The user's next message is the answer.
+- When neither tool can take an answer in the current mode, ask every question as plain numbered text, with the options listed and the recommended one first, and end your turn. The user's next message is the answer.
 - In `codex exec` nobody can answer. Source says `request_user_input` is rejected there with "request_user_input is not supported in exec mode" (source). Observed on CLI 0.170.0: the session instead exposed `request_user_input_async`, the agent put its question through it, and the call returned `{"accepted":true}` with no answer. The turn then ended. The question and its options appeared as an agent message in the `--json` stream, but the final message written by `-o` sometimes only said that a choice was awaited, without the options. So in `codex exec` do not rely on either tool: ask as plain numbered text and end the turn, so the question becomes the run's final message (observed: when the agent did this, the plain-text question was the final message written by `-o`). The user can answer with `codex exec resume <SESSION_ID> "<answer>"` or `codex exec resume --last "<answer>"`. Do not choose the mode or the improvements yourself.
 
 ## Execution modes

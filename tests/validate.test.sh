@@ -234,6 +234,28 @@ test_reports_every_failure() {
   finish_test
 }
 
+test_stage_reminders() {
+  start_test "each stage opens with its own ten-cell progress line"
+  local stage=0 name bar cell line
+  for name in Understand Clarify "Choose mode" Plan "Harness setup" Implement \
+    "Verify and review" Improvements "Update instructions" Report; do
+    stage=$((stage + 1))
+    bar=""
+    for ((cell=1; cell<=10; cell++)); do
+      if [ "$cell" -le "$stage" ]; then bar+="■"; else bar+="□"; fi
+    done
+    line="$(awk -v heading="## $stage. " '
+      index($0, heading) == 1 { found = 1; next }
+      found && NF { print; exit }
+    ' "$SOURCE/SKILL.md")"
+    case "$line" in
+      *"[$bar] $stage/10 $name"*) ;;
+      *) fail "missing or incorrect progress reminder at stage $stage ($name)" ;;
+    esac
+  done
+  finish_test
+}
+
 test_missing_directory() {
   start_test "missing skill directory is a usage error"
   run_validate "$SANDBOX_ROOT/does-not-exist"
@@ -247,6 +269,7 @@ main() {
   trap cleanup EXIT
 
   test_real_skill_passes
+  test_stage_reminders
   test_wrong_name
   test_bad_name_format
   test_name_too_long

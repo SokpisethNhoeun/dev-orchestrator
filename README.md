@@ -13,7 +13,7 @@ The skill runs ten stages:
 5. Prepare harness configuration, only when the chosen workflow needs it.
 6. Implement.
 7. Verify and review.
-8. Offer optional improvements, once.
+8. Show what was checked, then offer optional improvements once.
 9. Update project instruction files.
 10. Report what was done and what each check showed.
 
@@ -33,7 +33,9 @@ The skill stops and asks you at three points only:
 - Stage 3: which execution mode to use, for anything larger than a small task. A read-only task (a question, an investigation, a review that changes no files) or one small self-contained change such as a one-line fix uses Single Agent without asking, and the progress line says so: `3/10 Choose mode: Single Agent, small task (tell me if you want another mode)`. A mode you name always wins.
 - Stage 8: which optional improvements, if any, to implement.
 
-It asks its questions through the harness's question tool, so you can click an answer; where there is no such tool, or nobody can answer in that turn, it asks in numbered text and you reply with a number.
+Each question has one recommended answer, listed first and marked “(Recommended)”. Click an option when the session supports it. When nobody can answer through a tool, the skill should end the turn with numbered options.
+
+Before suggesting extras, the coordinator traces how the feature accepts and reads data, including unexpected inputs, empty results, failures and untested behavior. It explains what it set aside. Related defects outside the request need your approval before any edits.
 
 It answers in the language you write in, and keeps technical terms, commands and code identifiers in English.
 
@@ -52,7 +54,7 @@ All three harnesses can also load the skill automatically when your request matc
 Clickable answers to the skill's questions:
 
 - Claude Code: yes, through `AskUserQuestion`, in interactive sessions.
-- Codex CLI: only in Plan mode, through `request_user_input`; otherwise numbered text.
+- Codex uses `request_user_input` in Plan mode. Some hosts also expose `request_user_input_async` for interactive questions.
 - Antigravity: through `ask_question` when the session has it; not verified with a person answering.
 
 ## Install
@@ -187,7 +189,7 @@ When nobody can answer, the skill does not choose for you. It ends the turn with
 
 To avoid the mode question in a script, name the mode in the task.
 
-In an interactive Codex session, the structured question tool works only in Plan mode (`/plan`). Outside Plan mode the skill asks in plain text and you reply normally.
+In Codex, `request_user_input` requires Plan mode (`/plan`). An interactive host can also provide an asynchronous question tool. In `codex exec`, an accepted tool call does not mean a person answered.
 
 ## Execution modes
 
@@ -204,6 +206,8 @@ Enabling agent teams in Claude Code is a settings change. The skill does this on
 ### Independent review
 
 - In Agent Team and Subagents modes, a worker that did not write the code reviews it. The reviewer returns two verdicts, each with findings: the change does what was asked (nothing missing, nothing unrequested), and the code is sound. A report without both verdicts is sent back.
+- When you ask for review and fixes to existing work in either delegated mode, the reviewer sees the original change before edits. The coordinator leaves the files untouched while the reviewer works.
+- Each confirmed finding cites the exact code and location or identifies a missing requirement. Blocking findings must affect requirements, existing behavior, data integrity, security or permissions. Other findings go to the improvements stage.
 - Must-fix findings are fixed, checks are rerun, and the fix is reviewed again. After three fix rounds that still fail, the skill stops and brings the open findings to you.
 - In Single Agent mode the skill reviews its own work and says so in the report.
 
@@ -235,7 +239,19 @@ Not verified:
 
 The full lists are in the "Not verified" section of each file in `skills/dev-orchestrator/references/`.
 
-Thirteen eval scenarios ran in seven rounds on 2026-12-19, 50 graded scenario runs in all: 33 PASS, 16 PARTIAL and 1 FAIL, and the one FAIL passed on its rerun. The latest result per scenario is 8 PASS and 5 PARTIAL of 13 on Claude Code; 10 PASS and 3 PARTIAL of 13 on Codex; and 5 PASS, 5 COULD NOT RUN and 3 NOT RUN of 13 on the Antigravity CLI, because the account's weekly Antigravity quota ran out during round 4 and scenarios 5 to 7 and 9 to 13 could not run or were not run there. Agent Team was never run; [evals/manual/agent-team.md](evals/manual/agent-team.md) describes how to test it by hand in Claude Code. The review fix loop was observed once, in Codex, when a reviewer worker found two must-fix defects in a teammate's uncommitted change and passed the fix on a second review; it was never triggered in Claude Code, which fixed the same defects itself before any reviewer saw them, and the three-round cap was never reached. The small-task rule now asks for the mode on a four-item feature in both harnesses and skips it for a one-line fix. Known limitations from the remaining PARTIAL results: in Claude Code the one-line fix ran without a stage 3 progress line, so the mode and the override hint were not shown (scenario 2); Claude Code skips the progress line for stages it works through with tool calls only (scenarios 2, 3, 11, 12); Claude Code fixed a teammate's defects itself before a reviewer ran (scenario 12); in Claude Code scenario 10 one added comment restates the code; Codex left the override hint off its small-task line (scenario 2); and Codex once did not mark a waiting turn and stepped back from 8/10 to 7/10 (scenarios 3 and 9). Codex also offers optional improvements only for a defect next to the code it changed; after the stage 8 revision it still did not offer a real input-validation gap. Progress line by harness: Codex printed correct lines in all 12 runs, complete from 1/10 to 10/10 in 9; Antigravity showed every stage it reached correctly, but no run reached stage 10 before the quota; Claude Code numbered its lines correctly in all 8 runs but showed every stage in only 2; no worker output contained one. Clickable questions were not exercised by the eval runs, because every run was non-interactive and the question tools are absent or report the question as skipped there. Details, evidence and limitations are in [evals/RESULTS.md](evals/RESULTS.md).
+### Scenario results
+
+Across ten rounds on 2026-12-19, 58 graded runs produced 36 passes, 21 partial results and one failure. The failed four-part feature scenario passed on rerun. The latest results for each of the 13 scenarios are below. Some reflect older skill versions.
+
+| Harness | Pass | Partial | Could not run | Not run |
+| --- | ---: | ---: | ---: | ---: |
+| Claude Code | 8 | 5 | 0 | 0 |
+| Codex | 10 | 3 | 0 | 0 |
+| Antigravity CLI | 5 | 0 | 5 | 3 |
+
+In Codex, an independent reviewer caught two discount defects before edits and passed the corrected code in rounds 6 and 8. An approved follow-up stayed at stage 8 through verification in round 9. In round 10 the coordinator reproduced a neighboring input bug, explained its effect and offered a fix. The final text still omitted numbered options in some headless runs.
+
+Claude Code hit its weekly limit before testing the latest revision. Earlier runs skipped progress lines and sometimes fixed existing work before independent review. Antigravity coverage remains limited by quota. Interactive buttons, the three-round review limit and Agent Team remain unverified. See the [scenario evidence and limitations](evals/RESULTS.md) and [manual Agent Team test](evals/manual/agent-team.md).
 
 ## Repository layout
 

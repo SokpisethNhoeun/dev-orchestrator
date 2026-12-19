@@ -84,14 +84,23 @@ These are starting points for the Objective and Constraints fields. A role is a 
 - Requirements: everything that was asked is present and works, and nothing unrequested was added.
 - Soundness: no defects, security or permission problems, broken conventions, or untested risky behavior, and no gap against the applicable parts of `references/quality.md`.
 
-Each finding has a location, a concrete failure scenario, and a rating of must-fix or optional. Give a reviewer the requirements and the diff, not your own conclusion about the change, so its reading is independent.
+Each finding has a location, the code that makes it true quoted exactly, a concrete failure scenario, and a rating:
+
+- Must-fix: if the change ships as it is, a requirement is unmet, behavior that worked before breaks, data is lost or corrupted, or a security or permission hole is open.
+- Optional: everything else, including any finding whose only claim is that the code could be better.
+
+For missing behavior, quote the requirement and identify where it should be implemented. Mark unsupported concerns as unconfirmed and investigate before treating them as blockers.
+
+Ask the reviewer to end its report with what it looked at and set aside, one line each with the reason. You rule on each of those lines, so nothing is dropped without you seeing it.
+
+Give a reviewer the requirements and the diff, not your own conclusion about the change, so its reading is independent.
 
 ## The review loop
 
-The reviewer is never the worker that wrote the code under review. An implementer's own check of its work is useful, and it does not replace the review.
+The reviewer is never the worker that wrote the code under review. An implementer's own check of its work is useful, and it does not replace the review. Neither does your own reading of the diff: you chose the plan and wrote the briefs, so you share the author's blind spots.
 
-1. After an implementer finishes a work item and you have looked at the result, send it to a reviewer with the requirements for that item and the location of the change.
-2. A must-fix finding goes back to the implementer, or to you if the fix is small. After the fix, rerun the affected checks and have the reviewer look again at what changed.
+1. For a review of existing work, send the original change before anyone edits it. For new work, after an implementer finishes a work item and you have looked at the result, send it to a reviewer with the requirements for that item and the location of the change. While the reviewer runs, do not edit the files under review; wait for its report.
+2. Confirm each must-fix against the cited code or missing requirement. A confirmed finding goes back to the implementer, or to you if the fix is small. After the fix, rerun the affected checks and have the reviewer look again at what changed.
 3. Optional findings do not block the item. Keep them as candidates for the improvements stage.
 4. An item is done when both verdicts pass and its checks pass.
 5. If an item still fails after three fix rounds, stop the loop and take the open findings to the user with what was tried.
