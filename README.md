@@ -19,7 +19,7 @@ The skill runs ten stages:
 
 Every stage scales to the task. A one-line fix passes through each stage in a sentence or two. A large feature gets a written plan and real coordination.
 
-At the start of each stage the coordinator sends a short progress line as a message of its own, before that stage's work, so you can see where the task stands while it runs. The number of filled cells is the stage number:
+At the start of each stage the coordinator sends a short progress line before that stage's work, so you can see where the task stands while it runs. The number of filled cells is the stage number:
 
 ```text
 [■■■□□□□□□□] 3/10 Choose mode: waiting for your choice
@@ -33,9 +33,9 @@ The skill stops and asks you at three points only:
 - Stage 3: which execution mode to use, for anything larger than a small task. A read-only task (a question, an investigation, a review that changes no files) or one small self-contained change such as a one-line fix uses Single Agent without asking, and the progress line says so: `3/10 Choose mode: Single Agent, small task (tell me if you want another mode)`. A mode you name always wins.
 - Stage 8: which optional improvements, if any, to implement.
 
-Each question has one recommended answer, listed first and marked “(Recommended)”. Click an option when the session supports it. When nobody can answer through a tool, the skill should end the turn with numbered options.
+Each question has one recommended answer, listed first and marked “(Recommended)”. Click an option when the session supports it. The coordinator waits for your selection. When nobody can answer through a tool, the final reply should include numbered options. Independent questions can appear together, with separate answers such as `A1 B2`. Follow-ups wait until the earlier choice makes them relevant.
 
-Before suggesting extras, the coordinator traces how the feature accepts and reads data, including unexpected inputs, empty results, failures and untested behavior. It explains what it set aside. Related defects outside the request need your approval before any edits.
+Before suggesting extras, the coordinator summarizes three checks covering input effects, failure paths and test coverage, and user workflow and scope. It explains what it set aside. Related defects outside the request need your approval. Selecting both an extra and “finish without extras” pauses the work for clarification.
 
 It answers in the language you write in, and keeps technical terms, commands and code identifiers in English.
 
@@ -207,6 +207,7 @@ Enabling agent teams in Claude Code is a settings change. The skill does this on
 
 - In Agent Team and Subagents modes, a worker that did not write the code reviews it. The reviewer returns two verdicts, each with findings: the change does what was asked (nothing missing, nothing unrequested), and the code is sound. A report without both verdicts is sent back.
 - When you ask for review and fixes to existing work in either delegated mode, the reviewer sees the original change before edits. The coordinator leaves the files untouched while the reviewer works.
+- The reviewer identifies the base revision and the content examined, including relevant untracked files. The coordinator rechecks the content before accepting a verdict. Edits in place invalidate the affected review even if the commit stayed the same.
 - Each confirmed finding cites the exact code and location or identifies a missing requirement. Blocking findings must affect requirements, existing behavior, data integrity, security or permissions. Other findings go to the improvements stage.
 - Must-fix findings are fixed, checks are rerun, and the fix is reviewed again. After three fix rounds that still fail, the skill stops and brings the open findings to you.
 - In Single Agent mode the skill reviews its own work and says so in the report.
@@ -241,15 +242,15 @@ The full lists are in the "Not verified" section of each file in `skills/dev-orc
 
 ### Scenario results
 
-Across eleven rounds on 2026-12-19, 61 graded runs produced 36 passes, 24 partial results and one failure. The failed four-part feature scenario passed on rerun. The latest results for each of the 13 scenarios are below. Some reflect older skill versions.
+Across twelve rounds on 2026-12-19, 67 graded runs produced 41 passes, 25 partial results and one failure. The failed four-part feature scenario passed on rerun. The latest results for each of the 13 scenarios are below. Some reflect older skill versions.
 
 | Harness | Pass | Partial | Could not run | Not run |
 | --- | ---: | ---: | ---: | ---: |
 | Claude Code | 8 | 5 | 0 | 0 |
-| Codex | 9 | 4 | 0 | 0 |
+| Codex | 11 | 2 | 0 | 0 |
 | Antigravity CLI | 5 | 0 | 5 | 3 |
 
-In Codex, an independent reviewer caught two discount defects before edits and passed the corrected code in rounds 6 and 8. An approved follow-up stayed at stage 8 through verification in round 9. In rounds 10 and 11 the coordinator reproduced a neighboring input bug, explained its effect and offered a fix. The final text still omitted numbered options in some headless runs.
+In round 12, Codex passed five of six scenarios, including grouped decisions and independent review of the original and corrected files. The notes scenario reproduced a tag bug and waited for approval. Its final reply omitted the choices shown in the event stream. Across five comparable decision turns, complete final menus went from three to four. These are single observations per case.
 
 Claude Code hit its weekly limit before testing the latest revision. Earlier runs skipped progress lines and sometimes fixed existing work before independent review. Antigravity coverage remains limited by quota. The interactive check covered Orca only. The three-round review limit and Agent Team remain unverified. See the [scenario evidence and limitations](evals/RESULTS.md) and [manual Agent Team test](evals/manual/agent-team.md).
 
@@ -259,9 +260,10 @@ Claude Code hit its weekly limit before testing the latest revision. Earlier run
 skills/dev-orchestrator/   The skill: SKILL.md (the workflow) and references/
                            (quality bar, delegation guide, one file per harness)
 scripts/                   install.sh (installer) and validate.sh (skill checks)
-tests/                     Tests for the installer and validator; run.sh runs them all
+tests/                     Installer, validator and offline comparison tests
 evals/                     Scenario evaluations: fixtures, uncommitted-work overlays,
-                           runners, results, and a manual Agent Team guide (manual/)
+                           runners, offline comparison, results and manual tests
+docs/research/             Source comparisons and baseline measurements
 .github/workflows/         CI: validation, tests and ShellCheck on every push and pull request
 ```
 
@@ -274,7 +276,7 @@ scripts/validate.sh
 tests/run.sh
 ```
 
-`scripts/validate.sh` checks the skill's frontmatter, file references and harness file headings. `tests/run.sh` runs the installer and validator tests in temporary directories. CI runs both, plus `shellcheck scripts/*.sh tests/*.sh`.
+`scripts/validate.sh` checks the skill's frontmatter, file references and harness file headings. `tests/run.sh` runs the installer, validator and offline comparison tests in temporary directories with Node 20 or newer. See [comparing saved runs](evals/README.md#compare-saved-codex-runs) and the [research behind the changes](docs/research/2026-12-19-skill-comparison.md). CI runs both, plus `shellcheck scripts/*.sh tests/*.sh`.
 
 A change to the skill must keep three rules:
 

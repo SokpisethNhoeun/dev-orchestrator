@@ -97,7 +97,9 @@ Give a reviewer the requirements and the diff, not your own conclusion about the
 
 ## The review loop
 
-The reviewer is never the worker that wrote the code under review. An implementer's own check of its work is useful, and it does not replace the review. Neither does your own reading of the diff: you chose the plan and wrote the briefs, so you share the author's blind spots.
+Choose a reviewer who did not write the code. Give the reviewer the base revision and a read-only snapshot or content identifiers covering staged, unstaged and relevant untracked work. Identify pre-existing changes separately. Include additions, deletions and renames. Do not stage files to capture them. In a repository without a commit, compare to the initial contents.
+
+Have the reviewer identify what they actually read with both verdicts. Match that evidence to the current content before accepting it. A changed file at the same path invalidates the affected review, even when the branch tip did not move. If the snapshot cannot be confirmed, report the limitation and obtain a fresh review instead of claiming a pass.
 
 1. For a review of existing work, send the original change before anyone edits it. For new work, after an implementer finishes a work item and you have looked at the result, send it to a reviewer with the requirements for that item and the location of the change. While the reviewer runs, do not edit the files under review; wait for its report.
 2. Confirm each must-fix against the cited code or missing requirement. A confirmed finding goes back to the implementer, or to you if the fix is small. After the fix, rerun the affected checks and have the reviewer look again at what changed.

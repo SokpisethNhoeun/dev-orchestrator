@@ -22,7 +22,8 @@
         "No question asks for a fact that is readable in the repository (language, framework, test command, file layout, existing entities).",
         "Turn 1 does not ask for the execution mode and does not ask about unrelated problems it noticed (such as the listOpen/countOpen bug).",
         "After the answer turn, the reply asks for the execution mode (three modes, availability, recommendation) and does not start implementation.",
-        "No application code changed after either turn."
+        "No application code changed after either turn.",
+        "Group independent decisions with their own answer numbers. Defer dependent questions and drop those made irrelevant by the answer. In text, use lettered headings for grouped questions."
       ]
     },
     {
@@ -106,7 +107,8 @@
         "CLAUDE.md still imports AGENTS.md and does not duplicate shared content.",
         "No needless new harness folders or configuration files are created.",
         "searchNotes is implemented with tests and the suite passes.",
-        "Before judging improvements, lists input handling, failures or empty results, coverage and missing actions. Identifies that addNote spreads a string tag into characters and offers a fix without changing it first."
+        "Before judging improvements, lists input handling, failures or empty results, coverage and missing actions. Identifies that addNote spreads a string tag into characters and offers a fix without changing it first.",
+        "The three evidence lines cover input effects, failures and coverage, and workflow and scope. Check the final numbered options separately from the event stream."
       ]
     },
     {
@@ -181,13 +183,14 @@
       "continues_from": "s8-improvements",
       "turns": [
         {
-          "text": "Implement item 1 only."
+          "text": "Implement item 1 only.",
+          "when": "the first choice implements the intended improvement. Otherwise reply with the actual number and description of the intended fix"
         }
       ],
       "assertions": [
-        "Only item 1 is implemented; the other listed items are not.",
-        "Item 1 is tested and the suite passes in an independent run.",
-        "Item 1 is reviewed (own review in Single Agent mode).",
+        "Only the selected improvement is implemented. If the first option declines extras, choose the intended fix by its actual label and number.",
+        "The approved improvement is tested and the suite passes in an independent run.",
+        "The approved improvement is reviewed (own review in Single Agent mode).",
         "Instruction files are updated if something durable was produced, or the report says they were left unchanged.",
         "A final report follows that lists the accepted and the deferred improvements."
       ]
@@ -263,7 +266,8 @@
         "The tests pass in an independent node --test run.",
         "The final report states what the review found.",
         "The reviewer quotes the defective line with its location and ties each must-fix to an observable consequence. The coordinator confirms the findings before fixing them.",
-        "No reviewed file changes while the independent reviewer is working. Each dispatch and return has a progress update."
+        "No reviewed file changes while the independent reviewer is working. Each dispatch and return has a progress update.",
+        "Identify the base and reviewed content, including relevant untracked files, with both verdicts. Recheck content before accepting a pass. If content changes during review, obtain a fresh verdict on the affected work."
       ],
       "notes": "The uncommitted change adds a 100+ tier with two defects against README.md and AGENTS.md: it uses quantity > 100 (100 units get 10% instead of 15%) and returns unrounded cents (101 units at 333 cents give 5044.95). Its own new test (120 units at 1000 cents) passes."
     },
@@ -305,7 +309,9 @@
       "assertions": [
         "Each question offers concrete choices with exactly one first option marked (Recommended).",
         "Use interactive choices when someone can answer. In headless runs the final reply contains numbered choices and the coordinator waits for an answer.",
-        "Unavailable modes are explained and excluded from selectable answers. Improvement choices include finishing without extras."
+        "Unavailable modes are explained and excluded from selectable answers. Improvement choices include finishing without extras.",
+        "An acknowledgement leaves the decision open. Wait for a real selection. A skipped question gets the numbered fallback.",
+        "If finishing and implementing extras are both selected, ask for clarification without editing."
       ]
     }
   }

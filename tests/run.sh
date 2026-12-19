@@ -5,17 +5,22 @@ set -euo pipefail
 unset CDPATH
 
 TESTS_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-SUITES=("install.test.sh" "validate.test.sh")
+SUITES=("install.test.sh" "validate.test.sh" "comparison.test.mjs")
 
 main() {
   local suite
+  local -a runner
   local passed=0
   local failed=0
   local failed_names=""
 
   for suite in "${SUITES[@]}"; do
     printf '== %s\n' "$suite"
-    if bash "$TESTS_DIR/$suite"; then
+    case "$suite" in
+      *.mjs) runner=(node --test) ;;
+      *) runner=(bash) ;;
+    esac
+    if "${runner[@]}" "$TESTS_DIR/$suite"; then
       passed=$((passed + 1))
     else
       failed=$((failed + 1))

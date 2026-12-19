@@ -15,21 +15,15 @@ Claims marked "(source)" come from the openai/codex source code, not the documen
 
 ## Asking the user
 
-Choose the delivery method before asking. A listed tool alone does not tell you whether someone can answer.
-
 **Interactive sessions**
 
-- Use `request_user_input` in Plan mode. It takes one to three questions with `id`, `header`, `question` and `options` (each option has a `label` and `description`). Other modes reject it, and only the root thread can call it (source).
-- When that tool is unavailable and the host supports `request_user_input_async`, use the async tool for every question. Include `title` and `options` for each question. Put "(Recommended)" in the first option itself so it appears in the choice list. The Orca tool description says the reply arrives separately. Wait for that reply before acting. An acknowledgement only means the call was accepted.
-- Use the core Questions rules, including naming unavailable modes and the reason in the question text. If neither tool can take an answer, use the numbered format below.
+Use `request_user_input` in Plan mode. It takes one to three questions with `id`, `header`, `question` and `options` (each with `label` and `description`). Other modes reject it, and only the root thread can call it (source).
 
-Observed in Orca on 2026-12-19: the user confirmed clickable options with the recommendation first and returned a selection through the async tool. This verifies the display and reply path in that host.
+If unavailable, use `request_user_input_async` when the host can deliver an answer. Supply `title` and `options` with the recommendation first. In Orca a user confirmed clickable options and returned a selection separately from the tool acknowledgement (observed 2026-12-19). Wait for that selection.
 
 **Non-interactive runs**
 
-In `codex exec`, put the complete question in the **final reply**. A user reading only the `-o` file cannot see a dialog, earlier progress messages or options from a tool call. If a tool already returned without an answer, repeat the actual options in that file's final reply. A summary such as "awaiting your choice" leaves the user unable to answer by number.
-
-End the turn with this format for each decision, adapted to the task. Include the waiting progress line for the current stage. For example, at stage 8:
+In `codex exec` nobody can answer a dialog. Use the core numbered fallback directly. Only the final message reaches `-o`. End that message with the exact menu, even after an unanswered tool call. Example:
 
 > [■■■■■■■■□□] 8/10 Improvements: waiting for your choice
 >

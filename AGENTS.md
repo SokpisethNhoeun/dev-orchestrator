@@ -5,9 +5,10 @@ This repository ships one portable Agent Skill, `dev-orchestrator`, for Claude C
 ## Commands
 
 - `scripts/validate.sh` checks the skill's structure, frontmatter and file references.
-- `tests/run.sh` runs the installer and validator tests. They use temporary directories and a fake `HOME`.
+- `tests/run.sh` runs the installer, validator and offline comparison tests. Use Node 20 or newer. The shell tests use temporary directories and a fake `HOME`.
 - CI (`.github/workflows/validate.yml`) runs both, plus `shellcheck` on `scripts/*.sh tests/*.sh`.
 - `evals/` holds the scenario evaluations. They call real model CLIs and cost model usage; see `evals/README.md`.
+- `node evals/compare.mjs OLD/codex NEW/codex` compares saved runs without model calls. Keep raw transcripts outside the repository.
 - `evals/manual/` holds tests a person runs by hand, such as Agent Team, which cannot run in a non-interactive session.
 
 ## Layout
