@@ -53,7 +53,7 @@ Classify by consequence, even for one line. Low covers isolated presentation or 
 
 Send before tools — `[■■□□□□□□□□] 2/10 Clarify`
 
-Resolve facts from the project. Ask only about user-owned decisions affecting behavior, scope, compatibility, permissions, data, deployment or success criteria. Group up to three independent decisions. Defer dependent questions until relevant.
+Resolve facts from the project. Ask only about user decisions that change the outcome. For access changes, establish who can do what and how callers are identified before altering behavior. Never invent permissions. Group up to three independent decisions. Defer dependent questions. Keep execution mode and unrelated defects out of clarification.
 
 If needed follow Questions and wait at `[■■□□□□□□□□] 2/10 Clarify: waiting for your choice`. Record answers, relay them to affected workers and drop obsolete follow-ups.
 
@@ -61,16 +61,16 @@ If needed follow Questions and wait at `[■■□□□□□□□□] 2/10 Cl
 
 Send before tools — `[■■■□□□□□□□] 3/10 Choose mode`
 
-Apply the first matching rule before any dispatch or edit:
+Use the first matching rule before dispatch or edits:
 
-1. Honor a chosen mode or standing preference when available and permitted. Otherwise explain and ask for alternatives. With one alternative offer proceeding in it or pausing for a compatible session. Never silently downgrade or simulate workers.
-2. With a sole runnable mode, announce Single Agent and why. No menu.
-3. For features, multiple areas, broad reviews, elevated risk, uncertain size or tasks needing clarification, ask for mode alone after clarification.
-4. For a clear, bounded low-risk question, review, investigation, plan or local edit with at most a test, announce:
+1. A mode was requested or previously chosen. Honor it if permitted and available. Otherwise stop and offer runnable alternatives. With one alternative offer it or pausing. Never silently substitute.
+2. Only Single Agent can run. Announce why and proceed without a menu.
+3. Several modes can run and the task is a feature, spans areas, needed clarification, has elevated risk or uncertain size. Ask about mode alone.
+4. Otherwise proceed immediately in Single Agent. A local fix plus its regression test counts as one task even if a neighboring bug exists. Announce:
 
 `[■■■□□□□□□□] 3/10 Choose mode: Single Agent, small task (tell me if you want another mode)`
 
-Offer only runnable modes. Explain unavailable modes in the question and final fallback. Recommend by dependency and overhead:
+When asking, explain unavailable modes in the question and final fallback. Recommend by dependencies and overhead:
 
 - **Agent Team** for sustained coordination with persistent teammates, shared task state and peer messaging.
 - **Subagents** for independent assignments integrated by the coordinator.
@@ -138,7 +138,7 @@ Send before tools — `[■■■■■■■■□□] 8/10 Improvements`
 
 Review the user's workflow for missing actions, regressions and worthwhile improvements. For changed input paths trace optional fields from creation to neighboring readers. Probe wrong types, missing fields and boundaries in disposable examples where safe. Otherwise trace the code.
 
-For editable tasks give three concise evidence lines. Identify inapplicable or unverified checks.
+For editable tasks give three concise evidence lines, flagging any gaps. For a small fix combine the check results here and avoid repeating them elsewhere.
 
 - **Inputs** — field, unexpected value and actual effect.
 - **Failures and coverage** — empty and error paths, tests and gaps.
@@ -146,9 +146,9 @@ For editable tasks give three concise evidence lines. Identify inapplicable or u
 
 Finish authorized repairs and recheck them. For read-only scope, a request for no extras, or no useful extras, proceed directly to reporting via stage 9. Include requested recommendations in the report. Never wait for approval to deliver a review.
 
-For editable tasks offer extras once. Describe up to five candidates as E1–E5 with benefit, effort and tradeoff. Keep identifiers separate from numbered answers. With one candidate offer the fix and finishing without extras. With several offer a recommended subset, all, custom IDs and finish without extras. Collapse duplicates and put the best choice first. “Custom” alone requires the IDs before editing. Resolve conflicting answers before acting.
+For editable work with useful extras, show what was completed and tested before offering extras once. Describe up to five candidates as E1–E5 with benefit, effort and tradeoff. Keep identifiers separate from numbered answers. With one candidate offer the fix and finishing without extras. With several offer a recommended subset, all, custom IDs and finish without extras. Collapse duplicates and put the best choice first. “Custom” alone requires the IDs before editing. Resolve conflicting answers before acting.
 
-Use Questions and wait at stage 8. On approval update the plan and implement only selected changes, then verify and review the integrated result in the same mode at 8/10. On decline or completion continue to 9 without a second offer.
+Wait at stage 8 using Questions. In headless runs end the final answer with the selectable menu itself. A pending status alone loses the decision. On approval implement only selected changes and review and verify the integrated result in the same mode at 8/10. On decline or completion continue to 9 without a second offer.
 
 ## 9. Update project instructions
 

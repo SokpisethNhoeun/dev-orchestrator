@@ -8,6 +8,7 @@ This repository ships one portable Agent Skill, `dev-orchestrator`, for Claude C
 - `tests/run.sh` runs the installer, validator, offline comparison and workflow tests. Use Node 20 or newer. The shell tests use temporary directories and a fake `HOME`. `node --test tests/workflow.test.mjs` exercises snapshots, menus, scenario metadata and runner failures with local CLI stand-ins.
 - CI (`.github/workflows/validate.yml`) runs both, plus `shellcheck` on `scripts/*.sh tests/*.sh`.
 - Use Git for the offline snapshot tests. `evals/` holds the scenario evaluations. They call real model CLIs and cost model usage; see `evals/README.md`.
+- `node evals/pairs.mjs --check` verifies standalone fixture parity offline. Use `--live` with explicit IDs only for authorized model runs. For control versus skill use `node evals/compare.mjs --ab CONTROL/codex SKILL/codex` after grading correctness and scope. Keep these outcomes separate from formatting checks.
 - `node evals/compare.mjs OLD/codex NEW/codex` compares saved runs without model calls. Keep raw transcripts outside the repository.
 - `evals/manual/` holds tests a person runs by hand, such as Agent Team, which cannot run in a non-interactive session.
 

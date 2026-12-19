@@ -57,7 +57,7 @@ Stages 6 and 7 use a quality bar in [`references/quality.md`](skills/dev-orchest
 The three routine decisions are below. A blocked operation, unavailable reviewer or explicit checkpoint can also require input.
 
 - Stage 2: a requirement is unclear, and the answer is not in the project files.
-- Stage 3 resolves the execution mode. A bounded low-risk task defaults to Single Agent. A feature, broad review, elevated risk or clarification normally prompts for a mode when several are available.
+- Stage 3 resolves the execution mode. A bounded low-risk task defaults to Single Agent. A local bug fix and its regression test count as one task, even if a related defect is discovered. A feature, broad review, elevated risk or clarification normally prompts for a mode when several are available.
 - Stage 8 offers up to five candidates labeled E1–E5 in editable work. A separate menu has two to four options, including finishing without extras. With multiple candidates you can give specific IDs. Choosing “custom” alone authorizes no changes.
 
 Each question has one recommended answer, listed first and marked “(Recommended)”. Click an option when the session supports it. The coordinator waits for your selection. When nobody can answer through a tool, the final reply should include numbered options. Independent questions can appear together, with separate answers such as `A1 B2`. Follow-ups wait until the earlier choice makes them relevant.
@@ -200,7 +200,7 @@ Antigravity standalone IDE:
 Use the dev-orchestrator skill to add CSV export to the orders page.
 ```
 
-If you name the execution mode in the task, the skill uses it and does not ask:
+An explicit, available execution mode skips the mode question. If your requested mode is unavailable, the coordinator waits for your choice before proceeding.
 
 ```text
 /dev-orchestrator Use Subagents. Split the payment module into smaller files and keep all tests passing.
@@ -268,6 +268,10 @@ Not verified:
 - Antigravity: `/dev-orchestrator` in the standalone IDE; how an agent detects its own capabilities; `ask_question` with a person answering, and `ask_question` or `update_steps` outside `agy -p`; whether the IDE reads `~/.agents/skills/`; whether any tool lets a skill start `/swarm`, `/teamwork` or `/boost`; subagent workspace modes in the CLI and IDE.
 
 The full lists are in the "Not verified" section of each file in `skills/dev-orchestrator/references/`.
+
+### Compare against a no-skill control
+
+Use `node evals/pairs.mjs --check` to verify both setups offline. The [paired evaluation guide](evals/README.md#compare-codex-with-and-without-the-skill) covers collection and grading. It scores task correctness and scope independently of progress bars and menus. The [results](evals/RESULTS.md) distinguish matched starting conditions from actual agent performance.
 
 ### Scenario results
 

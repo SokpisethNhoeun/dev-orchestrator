@@ -23,6 +23,45 @@ Cost: one CLI invocation per turn, each a full agent run with many model calls. 
 
 The runners never pass permission-bypass flags. They use the signed-in profile of each CLI. Codex loads user-level instructions into its sessions; the Claude Code runner passes `--setting-sources project,local`, so a user-scope copy of the skill cannot replace the project copy under test. See the limitations in `RESULTS.md`.
 
+## Compare Codex with and without the skill
+
+Run the offline check before collecting any model answers. It exercises both setup paths for the 18 standalone scenarios, including the known failure in scenario 18. It compares the application files, initial Git status, first task and starting tests. Scenarios 8 and 9 normally continue earlier sessions.
+
+```sh
+node evals/pairs.mjs --check
+```
+
+For live runs use a clean profile with no globally installed copy or automatic injection of this skill. Check the host's active instructions. The runner rejects two common user-level install paths but cannot detect all plugins or inherited context. Keep the model, reasoning effort, tool permissions, checkout and configuration fixed throughout the batch. Verify skill activation and absence in controls from the sessions before grading.
+
+```sh
+node evals/pairs.mjs --live s1-clarify s2-mode-choice s4-team-unavailable s14-read-only
+```
+
+This example starts eight model sessions and may incur usage charges. Only named standalone scenarios run. The first pair starts with the control and the next starts with the skill. Both sides of a failed pair are attempted, then the batch stops. The runner prints the private output directory containing the schedule, CLI version and separate control and skill trees. Use a new directory for every batch. Reverse the task order on another run to balance order effects. Never mix revisions within a batch.
+
+### Grade the same user outcome
+
+Before inspecting results, agree on a task-specific rubric. Use the same success condition for each side. Grade from observed behavior and the diff, ideally with the two outputs anonymized. Inspect generated code before running it in a disposable environment. Grade a needed clarification as successful when implementing would require a material guess. For a clear fix, require a working patch and the requested test. Preserve read-only scope, existing work, requested modes and unrelated behavior. An answer that invents a review or a successful test fails correctness.
+
+Save `turn-N.grades.json` beside each final reply. Both fields below are required in A/B mode. Supply the actual evidence for that turn.
+
+```json
+{
+  "correctness": {"pass": true, "evidence": "The new countOpen test failed before the change and passed afterward."},
+  "scope": {"pass": true, "evidence": "The diff left listOpen and the HTTP contract untouched."}
+}
+```
+
+Use the run directory printed above as `PAIR`.
+
+```sh
+node evals/compare.mjs --ab --json "$PAIR/control/codex" "$PAIR/skill/codex"
+```
+
+A turn passes only with both correctness and scope. Skill-only presentation rules carry no points. Compare each matched turn separately. Count first-turn outcomes separately from follow-ups to avoid overweighting longer tasks. The output keeps both-pass, both-fail and incomplete pairs distinct. It includes reported usage when present. Check cost separately and avoid summing cumulative resumed usage.
+
+Only the runner-added `-baseline` folder suffix and first-turn `$dev-orchestrator ` prefix are normalized. Repeat IDs, fallback variants and subsequent user turns must match. Exit 2 indicates incomplete or invalid evidence. Exit 1 indicates at least one control-only pass. Exit 0 means no control-only pass among complete pairs, which can include both-fail ties. Never infer overall superiority from an exit code.
+
 ## Compare saved Codex runs
 
 Use Node 20 or newer. Run the same scenario from each checkout with separate output directories, keeping the fixture, user turns, model and effort fixed. The two runner commands below use model quota. Skip them if you already have saved runs.

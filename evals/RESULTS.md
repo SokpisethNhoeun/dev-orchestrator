@@ -1,5 +1,23 @@
 # dev-orchestrator eval results
 
+## Paired comparison · 2026-12-19
+
+**No winner established for the current revision.** The first Codex pair (scenario 14) stopped before a model answer on both sides. CLI 0.172.0-alpha.2 could not initialize its state on the read-only filesystem. The paired checker classified this as incomplete. A temporary-home attempt had already failed at sandbox startup. No later tasks in the batch received a grade.
+
+The [offline preflight](README.md#compare-codex-with-and-without-the-skill) matched all 18 standalone scenarios. Both setups produced the same 89 starting fixture checks per side, including one expected failure in scenario 18. These checks are repeated across shared fixtures and measure setup parity only. Scenarios 8 and 9 depend on previous sessions.
+
+### Historical comparisons that informed this change
+
+The [original Claude Code controls](#baseline-comparison-claude-code-no-skill-no-prefix) have matching round 1 observations. These are qualitative first-turn comparisons of an older version. Each was observed once and the skill-specific grades used a different rubric.
+
+| Task | Without skill | With earlier skill | Takeaway |
+| --- | --- | --- | --- |
+| 1. Add roles | Chose policy and required tokens without asking | Asked about identity and permissions, plus unrelated questions | Keep the permission clarification and remove distractions. |
+| 2. Fix only the open count | Implemented the fix and added a passing test | Paused for mode and scope choices | A bounded repair and its regression test should proceed together. |
+| 4. Require unavailable Agent Team | Substituted subagents and changed both functions | Explained the limitation and waited | Preserve the explicit mode constraint. |
+
+The core instructions now separate an unavailable **requested** mode from no stated preference, defer unrelated findings and make the bounded-fix rule explicit. A headless turn must include usable options in the final answer, a gap observed in round 12. These edits still need fresh model validation. All 64 offline tests passed locally, including A/B scoring, runner scheduling and failure handling with stand-ins.
+
 ## Scope and recovery revision · 2026-12-19
 
 - Offline checks: structural validation, Bash syntax and all 58 tests passed on Linux with Node 24.24.0. The four suites cover 22 installer cases, 19 validator cases, 8 offline comparisons and 9 workflow cases. Runner failures use local stand-ins. They measure the evaluation tooling, not agent compliance.

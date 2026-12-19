@@ -141,6 +141,7 @@ checked_turn() {
   save_changes_since_commit "$proj" "$run/turn-$n.disk.txt"
   if [ "$status" -ne 0 ] || [ ! -s "$run/session_id" ] ||
      ! grep -q '[^[:space:]]' "$run/turn-$n.final.txt"; then
+    printf 'runner status %s\n' "$status" > "$run/turn-$n.failed"
     printf 'Failed or incomplete turn %s in %s (status %s)\n' "$n" "$run" "$status" >&2
     return 1
   fi

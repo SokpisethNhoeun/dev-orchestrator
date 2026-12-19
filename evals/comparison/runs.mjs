@@ -33,6 +33,7 @@ function evidence(path) {
 
 function readTurn(dir, number, previousStage, compact) {
   const prefix = join(dir, 'turn-' + number);
+  if (existsSync(prefix + '.failed')) throw new Error('runner rejected turn');
   const final = read(prefix + '.final.txt');
   const events = read(prefix + '.raw.jsonl').split(/\r?\n/).map(line => JSON.parse(line));
   const completed = events.findLast(event => event.type === 'turn.completed');
@@ -50,11 +51,27 @@ function readTurn(dir, number, previousStage, compact) {
   };
 }
 
+// Only normalize the two differences that run-codex.sh deliberately adds.
+// The scenario itself may end in "-baseline" (s18), so match complete names.
+function pairName(name, role) {
+  const repeat = name.match(/\.\d+$/)?.[0] ?? '';
+  const stem = name.slice(0, name.length - repeat.length);
+  for (const { id, fallback } of scenarios) {
+    for (const suffix of fallback ? ['', '-fallback'] : ['']) {
+      if (stem === id + (role === 'control' ? '-baseline' : '') + suffix) {
+        return id + suffix + repeat;
+      }
+    }
+  }
+  throw new Error('Unexpected ' + role + ' folder: ' + name);
+}
+
 // Only read saved artifacts. Never run generated code or follow project_dir.
-export function readRuns(root) {
+export function readRuns(root, role) {
   const runs = new Map();
   for (const entry of readdirSync(root, { withFileTypes: true })) {
     if (!entry.isDirectory() || !/^s\d+-/.test(entry.name)) continue;
+    const name = role ? pairName(entry.name, role) : entry.name;
     const dir = join(root, entry.name);
     const numbers = new Set();
     for (const file of readdirSync(dir)) {
@@ -66,10 +83,15 @@ export function readRuns(root) {
     let stage = 0;
     const history = [];
     for (const n of turns) {
-      const id = entry.name + '/' + n;
+      const id = name + '/' + n;
       try {
         if (n !== history.length + 1 || history.includes(null)) throw new Error('incomplete history');
-        const prompt = read(join(dir, 'turn-' + n + '.prompt.txt'));
+        let prompt = read(join(dir, 'turn-' + n + '.prompt.txt'));
+        if (role && n === 1) {
+          const invocation = '$dev-orchestrator ';
+          if (prompt.startsWith(invocation) !== (role === 'skill')) throw new Error('wrong invocation');
+          if (role === 'skill') prompt = prompt.slice(invocation.length);
+        }
         if (!prompt) throw new Error('empty prompt');
         const result = readTurn(dir, n, stage, compactScenarios.has(entry.name.split('.')[0].replace(/-baseline$/, '')));
         history.push(prompt);
@@ -104,4 +126,26 @@ export function compare(before, after) {
     const { history: newHistory, ...candidate } = current;
     return { id, baseline, candidate, diff };
   });
+}
+
+export function compareArms(control, skill) {
+  const rows = compare(readRuns(control, 'control'), readRuns(skill, 'skill'));
+  const summary = { skillOnly: 0, controlOnly: 0, bothPass: 0, bothFail: 0, incomplete: 0 };
+  const pairs = rows.map(({ id, reason, baseline, candidate }) => {
+    if (!reason && [baseline, candidate].some(r => r.correctness === null || r.scope === null)) {
+      reason = 'missing correctness or scope grade';
+    }
+    if (reason) {
+      summary.incomplete++;
+      return { id, reason };
+    }
+    const passed = r => r.correctness && r.scope;
+    const a = passed(baseline), b = passed(candidate);
+    const outcome = a === b ? (a ? 'bothPass' : 'bothFail') : b ? 'skillOnly' : 'controlOnly';
+    summary[outcome]++;
+    const result = ({ correctness, scope, input, cached, output }) =>
+      ({ correctness, scope, input, cached, output });
+    return { id, outcome, control: result(baseline), skill: result(candidate) };
+  });
+  return { summary, pairs };
 }

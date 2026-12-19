@@ -48,12 +48,12 @@ test('stage loops can repeat, but gaps, regressions and wrong bars fail', () => 
   assert.equal(checkTurn(['[■□□□□□□□□□] 2/10 Clarify'], '', 1).progress, false);
 });
 
-function fixture(t) {
+function fixture(t, names = ['s2-mode-choice', 's2-mode-choice']) {
   const root = mkdtempSync(join(tmpdir(), 'comparison-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const roots = ['old', 'new'].map(version => join(root, version));
-  const files = roots.map(dir => {
-    const run = join(dir, 's2-mode-choice');
+  const files = roots.map((dir, i) => {
+    const run = join(dir, names[i]);
     mkdirSync(run, { recursive: true });
     const prefix = join(run, 'turn-1.');
     const events = [
@@ -65,8 +65,8 @@ function fixture(t) {
     writeFileSync(prefix + 'final.txt', options);
     return (suffix, value, n = 1) => writeFileSync(join(run, 'turn-' + n + '.' + suffix), value);
   });
-  const run = () => spawnSync(process.execPath,
-    [fileURLToPath(new URL('../evals/compare.mjs', import.meta.url)), '--json', ...roots],
+  const run = (...flags) => spawnSync(process.execPath,
+    [fileURLToPath(new URL('../evals/compare.mjs', import.meta.url)), '--json', ...flags, ...roots],
     { encoding: 'utf8' });
   return { files, run };
 }
@@ -121,4 +121,63 @@ test('reports unpaired turns, incomplete files and differing prompt histories', 
   next(old);
   old('prompt.txt', 'different original task');
   assert.equal(JSON.parse(run().stdout)[1].reason, 'prompt changed');
+});
+
+function arms(t, names = ['s2-mode-choice-baseline', 's2-mode-choice']) {
+  const { files: [a, b], run } = fixture(t, names);
+  const grade = (write, correctness, scope) => write('grades.json', JSON.stringify({
+    correctness: { pass: correctness, evidence: 'hidden outcome' },
+    scope: { pass: scope, evidence: 'hidden scope' },
+  }));
+  b('prompt.txt', '$dev-orchestrator sensitive prompt');
+  grade(a, true, true);
+  grade(b, true, true);
+  return { a, b, grade, score: () => run('--ab') };
+}
+
+test('A/B scoring ignores skill-only presentation and reports ties without exposing private data', t => {
+  const { a, score } = arms(t);
+  a('final.txt', 'No progress, no choices, just the result.');
+  const result = score();
+  assert.equal(result.status, 0);
+  assert.equal(JSON.parse(result.stdout).summary.bothPass, 1);
+  assert.doesNotMatch(result.stdout, /sensitive|hidden|waiting|progress|menu/);
+});
+
+test('A/B results require both correctness and scope, distinguish losses and ties', t => {
+  const { a, b, grade, score } = arms(t);
+  grade(b, true, false);
+  const loss = score();
+  assert.equal(loss.status, 1);
+  assert.equal(JSON.parse(loss.stdout).summary.controlOnly, 1);
+  grade(a, false, true);
+  assert.equal(JSON.parse(score().stdout).summary.bothFail, 1);
+  grade(b, true, true);
+  assert.equal(JSON.parse(score().stdout).summary.skillOnly, 1);
+});
+
+test('A/B rejects changed tasks, missing invocation, failed CLI and incomplete grades', t => {
+  const { a, b, score } = arms(t);
+  b('prompt.txt', '$dev-orchestrator a different task');
+  assert.equal(score().status, 2);
+  b('prompt.txt', 'sensitive prompt');
+  assert.equal(score().status, 2);
+  b('prompt.txt', '$dev-orchestrator sensitive prompt');
+  a('failed', 'runner status 1');
+  assert.equal(score().status, 2);
+  const second = arms(t);
+  second.b('grades.json', '{}');
+  assert.equal(second.score().status, 2);
+});
+
+test('A/B preserves repeat IDs, fallback variants and scenarios named baseline', t => {
+  for (const [a, b] of [
+    ['s18-baseline-baseline.3', 's18-baseline.3'],
+    ['s8-improvements-baseline-fallback', 's8-improvements-fallback'],
+  ]) {
+    const { score } = arms(t, [a, b]);
+    assert.equal(JSON.parse(score().stdout).pairs[0].id, b + '/1');
+  }
+  const mismatch = arms(t, ['s18-baseline-baseline.2', 's18-baseline.3']);
+  assert.equal(JSON.parse(mismatch.score().stdout).summary.incomplete, 2);
 });

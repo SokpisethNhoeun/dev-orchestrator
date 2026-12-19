@@ -89,6 +89,7 @@ for (const [runner, cli] of [['codex', 'codex'], ['claude', 'claude'], ['antigra
       const result = spawnSync('bash', ['evals/run-' + runner + '.sh', 's14-read-only'], { cwd: root, env, encoding: 'utf8' });
       assert.equal(result.status, 1, result.stderr);
       assert.match(result.stderr, /Failed or incomplete turn/);
+      assert.ok(existsSync(join(dir, 'runs', runner, 's14-read-only' + suffix, 'turn-1.failed')));
       assert.match(read(join(dir, 'runs', runner, 's14-read-only' + suffix, 'turn-1.disk.txt')), /## HEAD/);
     }
   });
@@ -103,4 +104,52 @@ test('new baseline overlay reproduces only the intended failure', t => {
   assert.equal(run.status, 1);
   assert.match(run.stdout, /not ok \d+ - listOpen excludes finished items/);
   assert.match(run.stdout, /# fail 1\b/);
+});
+
+test('pair preflight catches a known failure on both sides without running Codex', t => {
+  const dir = workspace(t);
+  const marker = join(dir, 'invoked');
+  writeFileSync(join(dir, 'codex'), '#!/bin/sh\ntouch "$HOME/invoked"\nexit 1\n', { mode: 0o755 });
+  const env = { ...process.env, PATH: dir + ':' + process.env.PATH, HOME: dir, TMPDIR: dir };
+  const run = (...args) => spawnSync(process.execPath, ['evals/pairs.mjs', ...args], { env, cwd: root, encoding: 'utf8' });
+  const matched = run('--check', 's18-baseline', 's20-evidence');
+  assert.equal(matched.status, 0, matched.stderr);
+  assert.match(matched.stdout, /s18-baseline .*expected failures per side: 1/);
+  assert.match(matched.stdout, /s20-evidence .*expected failures per side: 0/);
+  assert.equal(run('--live').status, 2);
+  assert.equal(run('--live', 's9-approved-improvements').status, 2);
+  assert.ok(!existsSync(marker));
+});
+
+test('paired scheduling alternates order and halts after the first failed pair', t => {
+  const dir = workspace(t);
+  const env = {
+    ...process.env, PATH: dir + ':' + process.env.PATH, TMPDIR: dir, HOME: dir,
+    CODEX_HOME: join(dir, 'codex-home'),
+  };
+  writeFileSync(join(dir, 'codex'), `#!/bin/sh
+if [ "$1" = --version ]; then echo fixture-cli; exit 0; fi
+if [ -f .agents/skills/dev-orchestrator/SKILL.md ]; then
+  echo skill >> "$HOME/calls"
+else
+  echo control >> "$HOME/calls"
+fi
+[ "$FAIL_PAIR" != 1 ] || exit 1
+while [ "$1" != "-o" ]; do shift || exit 2; done
+echo fixture-response > "$2"
+echo '{"type":"thread.started","thread_id":"fixture"}'
+echo '{"type":"turn.completed"}'
+`, { mode: 0o755 });
+  const launch = () => spawnSync(process.execPath, ['evals/pairs.mjs', '--live', 's1-clarify', 's2-mode-choice'], {
+    cwd: root, env, encoding: 'utf8',
+  });
+  const ok = launch();
+  assert.equal(ok.status, 0, ok.stderr);
+  const order = 'control\nskill\nskill\ncontrol\n';
+  assert.equal(read(join(dir, 'calls')), order);
+  env.FAIL_PAIR = '1';
+  const failed = launch();
+  assert.equal(failed.status, 1);
+  assert.match(failed.stderr, /Incomplete pair s1-clarify/);
+  assert.equal(read(join(dir, 'calls')), order + 'control\nskill\n');
 });
