@@ -394,6 +394,17 @@ add_installed() {
   fi
 }
 
+recover_install() {
+  local stage="$1" path="$2" installed="$3"
+  if [ "$installed" = 0 ] && target_exists "$stage/previous"; then
+    if target_exists "$path" || ! mv -- "$stage/previous" "$path"; then
+      printf 'Restore failed. Previous installation retained at %s\n' "$stage/previous" >&2
+      return 1
+    fi
+  fi
+  rm -rf -- "$stage"
+}
+
 # Keep both renames on the destination filesystem. The subshell owns the
 # recovery trap so the parent can still clean up a standalone download.
 publish_skill() (
@@ -402,16 +413,7 @@ publish_skill() (
   mkdir -p -- "$parent" || exit 1
   stage="$(mktemp -d "$parent/.dev-orchestrator.XXXXXX")" || exit 1
 
-  recover_install() {
-    if [ "$installed" = 0 ] && target_exists "$stage/previous"; then
-      if target_exists "$path" || ! mv -- "$stage/previous" "$path"; then
-        printf 'Restore failed. Previous installation retained at %s\n' "$stage/previous" >&2
-        return 1
-      fi
-    fi
-    rm -rf -- "$stage"
-  }
-  trap recover_install EXIT
+  trap 'recover_install "$stage" "$path" "$installed"' EXIT
   trap 'exit 130' HUP INT TERM
 
   cp -R -- "$SOURCE_DIR" "$stage/new" || exit 1
