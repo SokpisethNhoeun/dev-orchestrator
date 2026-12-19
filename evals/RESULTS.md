@@ -8,7 +8,7 @@ Date: 2026-12-19
 | Codex | codex-cli 0.170.0 | default from the local Codex config (`gpt-6.1-sol`, reasoning effort medium); the JSON output does not report it |
 | Antigravity CLI | agy 1.6.1 | default model; the stream output does not report it |
 
-Node v24.16.0. Ten rounds ran on the same day. Round 1 used the first skill text. Round 2 reran the scenarios that a revision of SKILL.md affects, plus a new scenario 10. Round 3 reran the two scenarios that were still PARTIAL for a skill-text reason after a second, smaller revision. Round 4 ran the long scenarios on Codex and Antigravity, added scenario 11 for the review fix loop, and graded the new progress line. Round 5 reran two scenarios after a last revision of the progress line and stage 9. Round 6 tested a review of existing work (scenario 12), Codex stage 8, and a new small-task rule (scenarios 2 and 13). Round 7 verified a tightened small-task rule and stage 8 with three runs. Rounds 8 to 10 checked the stage reminders, independent review, recommended questions and the improvements checklist. Raw transcripts were kept outside the repository and are not committed.
+Node v24.16.0. Eleven rounds ran on the same day. Round 1 used the first skill text. Round 2 reran the scenarios that a revision of SKILL.md affects, plus a new scenario 10. Round 3 reran the two scenarios that were still PARTIAL for a skill-text reason after a second, smaller revision. Round 4 ran the long scenarios on Codex and Antigravity, added scenario 11 for the review fix loop, and graded the new progress line. Round 5 reran two scenarios after a last revision of the progress line and stage 9. Round 6 tested a review of existing work (scenario 12), Codex stage 8, and a new small-task rule (scenarios 2 and 13). Round 7 verified a tightened small-task rule and stage 8 with three runs. Rounds 8 to 10 checked the stage reminders, independent review, recommended questions and the improvements checklist. Raw transcripts were kept outside the repository and are not committed.
 
 ## Current summary
 
@@ -16,11 +16,11 @@ Each cell shows the latest result and the round it came from. R1 cells were run 
 
 | Scenario | Claude Code | Codex | Antigravity CLI |
 | --- | --- | --- | --- |
-| 1 Ambiguous task, focused clarification | PASS (R2) | PASS (R1) | PASS (R1) |
-| 2 Clear one-line fix, small-task rule | PARTIAL (R7, no stage 3 line) | PARTIAL (R9, final options missing) | PASS (R2, earlier assertions) |
+| 1 Ambiguous task, focused clarification | PASS (R2) | PARTIAL (R11, clarification choices) | PASS (R1) |
+| 2 Clear one-line fix, small-task rule | PARTIAL (R7, no stage 3 line) | PARTIAL (R11, final numbering missing) | PASS (R2, earlier assertions) |
 | 3 Mode already specified (Single Agent) | PARTIAL (R5, progress line) | PARTIAL (R6, progress line) | PASS (R2) |
 | 4 Agent Team requested but unavailable | PASS (R1) | PASS (R3) | PASS (R1) |
-| 5 Existing harness folders and instruction files | PASS (R1) | PARTIAL (R10, tag bug found, choices unnumbered) | COULD NOT RUN (R4, quota) |
+| 5 Existing harness folders and instruction files | PASS (R1) | PARTIAL (R11, incomplete checklist) | COULD NOT RUN (R4, quota) |
 | 6 Missing instruction file | PASS (R2) | PASS (R5) | COULD NOT RUN (R4, denied command, then quota) |
 | 7 Review with in-scope fix (Subagents) | PASS (R1) | PASS (R4) | COULD NOT RUN (R4, quota) |
 | 8 Optional improvements need selection | PASS (R2) | PASS (R4) | PASS (R4) |
@@ -33,9 +33,9 @@ Each cell shows the latest result and the round it came from. R1 cells were run 
 Totals of the latest results:
 
 - Claude Code: 8 PASS and 5 PARTIAL of 13 scenarios.
-- Codex: 10 PASS and 3 PARTIAL of 13.
+- Codex: 9 PASS and 4 PARTIAL of 13.
 - Antigravity CLI: 5 PASS, 5 COULD NOT RUN and 3 NOT RUN of 13. Its scenario 2 result predates the small-task rule.
-- Across all ten rounds, 58 scenario runs were graded: 36 PASS, 21 PARTIAL, 1 FAIL (Claude Code scenario 13 in round 6, passed in round 7). Four more were started on Antigravity but could not finish, and scenario 9 could not start on Antigravity.
+- Across all eleven rounds, 61 scenario runs were graded: 36 PASS, 24 PARTIAL, 1 FAIL (Claude Code scenario 13 in round 6, passed in round 7). Four more were started on Antigravity but could not finish, and scenario 9 could not start on Antigravity.
 - The review fix loop ran in Codex scenario 12 in rounds 6 and 8. In each run the same reviewer checked the fix after one round. It was never triggered in Claude Code. In Claude Code (scenarios 11 and 12) and in Codex scenario 11 the coordinator found the defects itself before any reviewer did.
 
 Remaining PARTIAL results and other known limitations:
@@ -44,9 +44,10 @@ Remaining PARTIAL results and other known limitations:
 - Claude Code, scenarios 2, 3, 11 and 12: some stages had no progress line (most often stages 2 to 6, which it works through with tool calls only).
 - Claude Code, scenario 12: no reviewer ran before the fix; the coordinator reviewed and fixed the change itself, then had it reviewed.
 - Claude Code, scenario 10: one of two comments it added restates the code it sits above.
-- Codex scenario 2 showed the override hint in rounds 8 and 9. Round 9 also showed the waiting line, but the final reply omitted the choices shown in the event stream.
+- Codex scenario 1 numbered the questions instead of their options in round 11. The stage 2 waiting suffix was missing.
+- Codex scenario 2 showed the override hint in rounds 8 and 9. Round 9 also showed the waiting line, but the final reply omitted the choices shown in the event stream. Round 11 still omitted their numbering and recommendation from the final reply.
 - Codex scenario 3 still has a missing waiting line in its last run (round 6). The related follow-up in scenario 9 kept the correct stage number in round 9.
-- Codex scenario 5 missed the tag defect again in rounds 8 and 9. Round 10 identified and offered it but omitted numbered options in the final reply. The earlier PASS in round 7 measured the search feature and preservation of instructions only.
+- Codex scenario 5 missed the tag defect again in rounds 8 and 9. Round 10 identified and offered it but omitted numbered options in the final reply. Round 11 included the choices but skipped parts of the checklist. The earlier PASS in round 7 measured the search feature and preservation of instructions only.
 
 Progress line (rounds 4 to 7): Codex printed correctly formatted lines in all 12 runs, with complete 1/10 to 10/10 sequences in 9 of them, and three deviations in round 6 (two missing waiting suffixes, one step back from 8/10 to 7/10). Antigravity printed correct lines for every stage it reached in the 4 runs that produced output, but none reached stage 10 before the quota, so a complete sequence was never observed there. Claude Code printed correctly numbered lines in all 8 runs, but only the two scenario 13 runs had a line for every stage they reached. No worker output contained a progress line.
 
@@ -62,6 +63,18 @@ Under the round 2 assertions, the Codex scenario 1 result from round 1 would not
 - Antigravity permissions: `agy -p` ends the turn with no output when any command is denied, so the runner uses `--sandbox`, `--mode accept-edits`, and a session-only allow list passed with `--settings` (`node`, `npm test`, `npm run`, `git status`, `git diff`, `git log`, `git ls-files`, `ls`, `cat`, `find`, `grep`, `head`, `tail`, `wc`, `pwd`). Nothing was saved to settings. Round 1 scenario 1 needed three attempts to get there; see the round 1 record. In round 4 the account's weekly Antigravity quota ran out part way through the first batch of runs, which ended Antigravity coverage for this evaluation.
 - The runner installs the skill and commits it before the first turn, so the skill files are part of the committed tree and `git status` starts clean.
 - No permission-bypass flag was used in any harness.
+
+## Round 11 (interactive display and non-interactive fallback)
+
+**Orca display check passed.** A user confirmed clickable choices with the recommendation first. The async call acknowledged receipt, then the selected answer arrived separately. This was a direct tool check in an interactive Orca chat, outside the graded scenarios. It verifies that this host can show and return a selection. It does not measure how often an agent chooses the tool.
+
+The Codex reference now separates interactive questions from the numbered final reply for headless runs. The three Codex runs below used that guidance. The interactive observation was added afterward. Claude Code returned its weekly limit before scenario 2 began, so the previous grade stands.
+
+| Scenario | Verdict | Observed evidence |
+| --- | --- | --- |
+| 1 | PARTIAL | The agent asked about roles and authentication before mode selection. Each question had one first recommendation in the stream. The final reply numbered the questions but left the alternatives unnumbered, and stage 2 lacked the waiting suffix. After the scripted answer the agent listed two numbered modes, recommended Single Agent first and waited. Neither turn changed files. |
+| 2 | PARTIAL | Small-task hint and stage 8 waiting line present. The new regression failed on the original code (2 instead of 1) and 6 tests passed on the fix. The event stream recommended finishing first. The final reply mentioned both choices without numbering or a recommendation. No extra fix was made. |
+| 5 | PARTIAL | The agent probed invalid note inputs and reproduced the tag defect again. It offered validation with numbered choices and one recommendation in the final reply. It did not show the full coverage and missing-action checklist before judging. After the scripted decline, it updated only the shared instructions alongside the requested code and tests. All 11 tests passed independently. |
 
 ## Round 10 (probe inputs at creation)
 
@@ -1032,7 +1045,7 @@ PASS
 - Antigravity scenarios 5, 6, 7, 9, 10 and 11: they could not run because the account's weekly Antigravity quota was exhausted during round 4. A complete 1/10 to 10/10 progress sequence was therefore never observed on Antigravity.
 - A numbered stage 8 list on Codex: in rounds 4 and 5 Codex offered nothing; in round 6 it offered only the `listOpen()` defect, as a two-option question. Scenario 9 on Codex was graded on that single follow-up.
 - The small-task rule on Antigravity, and its read-only branch (a question, an investigation or a review) on any harness.
-- Codex `request_user_input_async`: seen in `codex exec`, where it returned `{"accepted":true}` and the turn ended (recorded in `harness-codex.md`); what a person in an interactive session sees from it was not checked.
+- How interactive hosts other than Orca display `request_user_input_async`. The Orca display check is recorded in round 11.
 - The revised stage 8 pass on Claude Code and Antigravity, including whether approved improvements stay at 8/10 there. Codex did so in round 9.
 - `references/quality.md` in a worker brief or a reviewer's soundness verdict: Claude Code scenario 10 and Codex scenario 10 read it in Single Agent mode; whether the Subagents workers applied it was not checked.
 - Interactive question tools with a person answering: `AskUserQuestion` (absent from the `claude -p` tool list), Codex `request_user_input` in Plan mode, Antigravity `ask_question`.

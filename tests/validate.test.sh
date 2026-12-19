@@ -234,6 +234,23 @@ test_reports_every_failure() {
   finish_test
 }
 
+test_question_examples() {
+  start_test "mode and improvement examples number the recommended choice first"
+  local file
+  for file in "$SOURCE/SKILL.md" "$SOURCE/references/harness-codex.md"; do
+    if ! awk '
+      /^> [0-9]+[.] / {
+        count++
+        if ($2 != count "." || (index($0, "(Recommended)") > 0) != (count == 1)) bad = 1
+      }
+      END { exit (bad || count < 2 || count > 4) }
+    ' "$file"; then
+      fail "expected two to four numbered choices with one recommendation first in $file"
+    fi
+  done
+  finish_test
+}
+
 test_stage_reminders() {
   start_test "each stage opens with its own ten-cell progress line"
   local stage=0 name bar cell line
@@ -270,6 +287,7 @@ main() {
 
   test_real_skill_passes
   test_stage_reminders
+  test_question_examples
   test_wrong_name
   test_bad_name_format
   test_name_too_long

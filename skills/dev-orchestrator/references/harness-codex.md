@@ -1,6 +1,6 @@
 # Codex
 
-Verified against Codex documentation and source (CLI 0.170.0 locally, 0.179.0 latest) on 2026-12-19, and by live `codex exec` runs on CLI 0.170.0 on 2026-12-19, including Single Agent and Subagents runs. Interactive tool availability also checked against the Orca session tool descriptions on 2026-12-19.
+Verified against Codex documentation and source (CLI 0.170.0 locally, 0.179.0 latest) on 2026-12-19, and by live `codex exec` runs on CLI 0.170.0 on 2026-12-19, including Single Agent and Subagents runs. Orca interactive choices checked with a user on 2026-12-19.
 When this file and the current session disagree, trust what the session shows: your tool list, tool descriptions and tool errors.
 
 Claims marked "(source)" come from the openai/codex source code, not the documentation. Claims marked "(inference)" are conclusions drawn from documented or source facts and were not observed directly. Claims marked "(observed)" come from those live runs.
@@ -15,13 +15,31 @@ Claims marked "(source)" come from the openai/codex source code, not the documen
 
 ## Asking the user
 
-- In an interactive session, check both question tools. Use `request_user_input` when available in Plan mode. If only `request_user_input_async` is usable, supply the question and recommended-first options there. The Orca session tool description says the reply arrives separately. Acknowledgement alone does not answer the question.
-- The structured question tool is `request_user_input`. It takes `questions`, one to three items, each with `id`, `header`, `question` and `options` (each option has `label` and `description`).
-- It works only in Plan mode, which the user enters with `/plan`. In any other mode a call fails with an error saying the tool is unavailable in that mode (source). Its tool description names the modes it works in.
-- Only the root thread can use it. Subagents get "request_user_input can only be used by the root thread" (source).
-- When the tool is available, use it for every question and follow the core "Questions" rules: at stage 3 offer only the modes this session can run and name the unavailable ones in the question text.
-- When neither tool can take an answer in the current mode, ask every question as plain numbered text, with the options listed and the recommended one first, and end your turn. The user's next message is the answer.
-- In `codex exec` nobody can answer. Source says `request_user_input` is rejected there with "request_user_input is not supported in exec mode" (source). Observed on CLI 0.170.0: the session instead exposed `request_user_input_async`, the agent put its question through it, and the call returned `{"accepted":true}` with no answer. The turn then ended. The question and its options appeared as an agent message in the `--json` stream, but the final message written by `-o` sometimes only said that a choice was awaited, without the options. So in `codex exec` do not rely on either tool: ask as plain numbered text and end the turn, so the question becomes the run's final message (observed: when the agent did this, the plain-text question was the final message written by `-o`). The user can answer with `codex exec resume <SESSION_ID> "<answer>"` or `codex exec resume --last "<answer>"`. Do not choose the mode or the improvements yourself.
+Choose the delivery method before asking. A listed tool alone does not tell you whether someone can answer.
+
+**Interactive sessions**
+
+- Use `request_user_input` in Plan mode. It takes one to three questions with `id`, `header`, `question` and `options` (each option has a `label` and `description`). Other modes reject it, and only the root thread can call it (source).
+- When that tool is unavailable and the host supports `request_user_input_async`, use the async tool for every question. Include `title` and `options` for each question. Put "(Recommended)" in the first option itself so it appears in the choice list. The Orca tool description says the reply arrives separately. Wait for that reply before acting. An acknowledgement only means the call was accepted.
+- Use the core Questions rules, including naming unavailable modes and the reason in the question text. If neither tool can take an answer, use the numbered format below.
+
+Observed in Orca on 2026-12-19: the user confirmed clickable options with the recommendation first and returned a selection through the async tool. This verifies the display and reply path in that host.
+
+**Non-interactive runs**
+
+In `codex exec`, put the complete question in the **final reply**. A user reading only the `-o` file cannot see a dialog, earlier progress messages or options from a tool call. If a tool already returned without an answer, repeat the actual options in that file's final reply. A summary such as "awaiting your choice" leaves the user unable to answer by number.
+
+End the turn with this format for each decision, adapted to the task. Include the waiting progress line for the current stage. For example, at stage 8:
+
+> [■■■■■■■■□□] 8/10 Improvements: waiting for your choice
+>
+> Should I include the separate validation fix?
+> 1. Finish without extras (Recommended) — keep the requested change focused.
+> 2. Add validation and tests — reject inputs that were previously accepted.
+
+Wait for an explicit answer. The user can reply with `codex exec resume <SESSION_ID> "<answer>"` or `codex exec resume --last "<answer>"`.
+
+Evidence: source says `request_user_input` is rejected in exec mode. On CLI 0.170.0, `request_user_input_async` returned `{"accepted":true}` without an answer. The JSON stream showed the choices while the final file sometimes omitted them. Plain numbered text in the final reply survived in `-o`.
 
 ## Execution modes
 
@@ -104,7 +122,7 @@ Report each finding with a file location and a concrete failure scenario.
 
 - Which skill wins when the same name exists in several scopes. The docs say both are kept and shown.
 - Whether `request_user_input` appears in the tool list outside Plan mode, or only fails when called.
-- What `request_user_input_async` shows a person in an interactive session, and whether `request_user_input` is ever rejected in `codex exec` as the source says; in the observed exec runs the agent called the async tool instead.
+- How other interactive hosts display `request_user_input_async`, and whether `request_user_input` is ever rejected in `codex exec` as the source says; in the observed exec runs the agent called the async tool instead.
 - Whether new custom agent files are picked up without a restart.
 - Whether untrusted projects also skip `.codex/agents/`.
 - The exact meaning of `agents.max_depth = 1`, and the V1 tools and the V2 tools other than `spawn_agent`, `send_message` and `wait_agent`, which were read from source and not exercised.

@@ -54,7 +54,7 @@ All three harnesses can also load the skill automatically when your request matc
 Clickable answers to the skill's questions:
 
 - Claude Code: yes, through `AskUserQuestion`, in interactive sessions.
-- Codex uses `request_user_input` in Plan mode. Some hosts also expose `request_user_input_async` for interactive questions.
+- Codex uses `request_user_input` in Plan mode. In Orca, a user confirmed that `request_user_input_async` displayed clickable choices with the recommendation first and returned their selection.
 - Antigravity: through `ask_question` when the session has it; not verified with a person answering.
 
 ## Install
@@ -241,17 +241,17 @@ The full lists are in the "Not verified" section of each file in `skills/dev-orc
 
 ### Scenario results
 
-Across ten rounds on 2026-12-19, 58 graded runs produced 36 passes, 21 partial results and one failure. The failed four-part feature scenario passed on rerun. The latest results for each of the 13 scenarios are below. Some reflect older skill versions.
+Across eleven rounds on 2026-12-19, 61 graded runs produced 36 passes, 24 partial results and one failure. The failed four-part feature scenario passed on rerun. The latest results for each of the 13 scenarios are below. Some reflect older skill versions.
 
 | Harness | Pass | Partial | Could not run | Not run |
 | --- | ---: | ---: | ---: | ---: |
 | Claude Code | 8 | 5 | 0 | 0 |
-| Codex | 10 | 3 | 0 | 0 |
+| Codex | 9 | 4 | 0 | 0 |
 | Antigravity CLI | 5 | 0 | 5 | 3 |
 
-In Codex, an independent reviewer caught two discount defects before edits and passed the corrected code in rounds 6 and 8. An approved follow-up stayed at stage 8 through verification in round 9. In round 10 the coordinator reproduced a neighboring input bug, explained its effect and offered a fix. The final text still omitted numbered options in some headless runs.
+In Codex, an independent reviewer caught two discount defects before edits and passed the corrected code in rounds 6 and 8. An approved follow-up stayed at stage 8 through verification in round 9. In rounds 10 and 11 the coordinator reproduced a neighboring input bug, explained its effect and offered a fix. The final text still omitted numbered options in some headless runs.
 
-Claude Code hit its weekly limit before testing the latest revision. Earlier runs skipped progress lines and sometimes fixed existing work before independent review. Antigravity coverage remains limited by quota. Interactive buttons, the three-round review limit and Agent Team remain unverified. See the [scenario evidence and limitations](evals/RESULTS.md) and [manual Agent Team test](evals/manual/agent-team.md).
+Claude Code hit its weekly limit before testing the latest revision. Earlier runs skipped progress lines and sometimes fixed existing work before independent review. Antigravity coverage remains limited by quota. The interactive check covered Orca only. The three-round review limit and Agent Team remain unverified. See the [scenario evidence and limitations](evals/RESULTS.md) and [manual Agent Team test](evals/manual/agent-team.md).
 
 ## Repository layout
 
