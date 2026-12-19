@@ -6,7 +6,7 @@ source "$(dirname "$0")/lib.sh"
 # so commands run in agy's sandbox with a narrow allow list for this session only
 # (--settings is never saved).
 AGY_MODE="${EVAL_AGY_MODE:-accept-edits}"
-AGY_ALLOW='"command(node)","command(npm test)","command(npm run)","command(git status)","command(git diff)","command(git log)","command(git ls-files)","command(ls)","command(cat)","command(find)","command(grep)","command(head)","command(tail)","command(wc)","command(pwd)"'
+AGY_ALLOW='"command(node)","command(npm test)","command(npm run)","command(npm -v)","command(git status)","command(git diff)","command(git log)","command(git ls-files)","command(ls)","command(cat)","command(find)","command(grep)","command(head)","command(tail)","command(wc)","command(pwd)"'
 AGY_SETTINGS="{\"permissions\":{\"allow\":[$AGY_ALLOW]}}"
 
 agy_turn() {

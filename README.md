@@ -19,6 +19,12 @@ The skill runs ten stages:
 
 Every stage scales to the task. A one-line fix passes through each stage in a sentence or two. A large feature gets a written plan and real coordination.
 
+At the start of each stage the coordinator sends a short progress line as a message of its own, before that stage's work, so you can see where the task stands while it runs. The number of filled cells is the stage number:
+
+```text
+[■■■□□□□□□□] 3/10 Choose mode: waiting for your choice
+```
+
 Stages 6 and 7 use a quality bar in [`references/quality.md`](skills/dev-orchestrator/references/quality.md): it is read before implementing and used again as the review checklist. It covers code and comments, complete behavior with mock data only when you agreed to it, the interface, loading, empty, error and failure states, validation, permissions and secrets, and verification, and only the parts that fit the task apply.
 
 The skill stops and asks you at three points only:
@@ -208,20 +214,20 @@ It commits, pushes or deploys only when you asked for that. The final report kee
 Harness behaviour was verified against official documentation on 2026-12-19, and by live non-interactive runs the same day:
 
 - Claude Code: documentation for version 2.1.352, and live `claude -p` runs on 2.1.352.
-- Codex: documentation and source code (CLI 0.170.0 installed locally, 0.179.0 latest), and live `codex exec` runs on CLI 0.170.0. Claims taken from source are marked "(source)" in the harness file.
+- Codex: documentation and source code (CLI 0.170.0 installed locally, 0.179.0 latest), and live `codex exec` runs on CLI 0.170.0, including Subagents runs. Claims taken from source are marked "(source)" in the harness file.
 - Antigravity: documentation for App 2.42.0, CLI 1.5.30 and IDE 2.10.0, plus `agy changelog` from CLI 1.5.27, and live `agy -p` runs on CLI 1.6.1.
 
-Lines in the harness files marked "observed" come from the live runs: for example, `$dev-orchestrator` loads the skill in `codex exec`, `/dev-orchestrator` expands in `agy -p`, `AskUserQuestion` is absent from the `claude -p` tool list, and `ask_question` returns "User Skipped" under `agy -p`.
+Lines in the harness files marked "observed" come from the live runs: for example, `$dev-orchestrator` loads the skill in `codex exec`, `/dev-orchestrator` expands in `agy -p`, `AskUserQuestion` is absent from the `claude -p` tool list, `ask_question` returns "User Skipped" under `agy -p`, and Subagents mode works in `codex exec` with the V2 agent tools, whose `spawn_agent` calls `codex exec --json` does not show.
 
 Not verified:
 
 - Claude Code: whether user skills move to `$CLAUDE_CONFIG_DIR`; a documented way to detect that agent teams are enabled; the limits on questions and options in one `AskUserQuestion` call, and its result where it is listed but no one can answer; `Agent` parameter names beyond `name`, `isolation` and `run_in_background`.
-- Codex: which skill wins when the same name exists in several scopes; whether `request_user_input` is listed outside Plan mode; whether new custom agents load without a restart; whether untrusted projects skip `.codex/agents/`; nesting depth and the V2 agent tools, which were read from source only; Subagents mode in a live run.
+- Codex: which skill wins when the same name exists in several scopes; whether `request_user_input` is listed outside Plan mode; whether new custom agents load without a restart; whether untrusted projects skip `.codex/agents/`; nesting depth, the V1 agent tools, and the V2 agent tools other than `spawn_agent`, `send_message` and `wait_agent`, which were read from source only.
 - Antigravity: `/dev-orchestrator` in the standalone IDE; how an agent detects its own capabilities; `ask_question` with a person answering, and `ask_question` or `update_steps` outside `agy -p`; whether the IDE reads `~/.agents/skills/`; whether any tool lets a skill start `/swarm`, `/teamwork` or `/boost`; subagent workspace modes in the CLI and IDE.
 
 The full lists are in the "Not verified" section of each file in `skills/dev-orchestrator/references/`.
 
-Ten eval scenarios ran in three rounds on 2026-12-19, 28 graded scenario runs in all: 22 PASS, 6 PARTIAL and no FAIL. The latest result per scenario is 9 PASS and 1 PARTIAL of 10 on Claude Code, 4 PASS of 4 on Codex, and 4 PASS of 4 on the Antigravity CLI; Agent Team was never run, and the review fix loop was never triggered. One Claude Code run read `references/quality.md` and met it only in part, which is the remaining PARTIAL and a known limitation: one of two comments it added restates the code. Details, evidence and limitations are in [evals/RESULTS.md](evals/RESULTS.md).
+Eleven eval scenarios ran in five rounds on 2026-12-19, 39 graded scenario runs in all: 29 PASS, 10 PARTIAL and no FAIL. The latest result per scenario is 8 PASS and 3 PARTIAL of 11 on Claude Code; 10 PASS and 1 COULD NOT RUN of 11 on Codex; and 5 PASS, 5 COULD NOT RUN and 1 NOT RUN of 11 on the Antigravity CLI, because the account's weekly Antigravity quota ran out during round 4 and scenarios 5, 6, 7, 9, 10 and 11 could not run there. Agent Team was never run, and the review fix loop was never triggered on any harness: in the scenario built for it, the coordinator found the defects itself on both Claude Code and Codex. Known limitations from the remaining PARTIAL results: Claude Code sends no progress line for the stages it works through without writing text (scenarios 3 and 11), and in Claude Code scenario 10 one of two added comments restates the code. Progress line by harness: Codex showed all ten stages in the right format in 7 of 7 runs (74 lines); Antigravity showed every stage it reached correctly in 4 runs (32 lines), but no run reached stage 10 before the quota; Claude Code showed 14 correctly numbered lines in 3 runs, but never a complete sequence; no worker output contained one. Details, evidence and limitations are in [evals/RESULTS.md](evals/RESULTS.md).
 
 ## Repository layout
 

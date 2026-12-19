@@ -1,0 +1,10 @@
+{
+  "name": "orders-wip",
+  "version": "0.3.0",
+  "description": "Order totals for a small wholesale shop.",
+  "main": "src/orders.js",
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT"
+}

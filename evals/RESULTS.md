@@ -8,7 +8,7 @@ Date: 2026-12-19
 | Codex | codex-cli 0.170.0 | default from the local Codex config (`gpt-6.1-sol`, reasoning effort medium); the JSON output does not report it |
 | Antigravity CLI | agy 1.6.1 | default model; the stream output does not report it |
 
-Node v24.16.0. Three rounds ran on the same day. Round 1 used the first skill text. Round 2 reran the scenarios that a revision of SKILL.md affects, plus a new scenario 10. Round 3 reran the two scenarios that were still PARTIAL for a skill-text reason after a second, smaller revision. Raw transcripts were kept outside the repository and are not committed.
+Node v24.16.0. Five rounds ran on the same day. Round 1 used the first skill text. Round 2 reran the scenarios that a revision of SKILL.md affects, plus a new scenario 10. Round 3 reran the two scenarios that were still PARTIAL for a skill-text reason after a second, smaller revision. Round 4 ran the long scenarios on Codex and Antigravity, added scenario 11 for the review fix loop, and graded the new progress line. Round 5 reran two scenarios after a last revision of the progress line and stage 9. Raw transcripts were kept outside the repository and are not committed.
 
 ## Current summary
 
@@ -18,28 +18,284 @@ Each cell shows the latest result and the round it came from. R1 cells were run 
 | --- | --- | --- | --- |
 | 1 Ambiguous task, focused clarification | PASS (R2) | PASS (R1) | PASS (R1) |
 | 2 Clear task, mode choice only | PASS (R3) | PASS (R1) | PASS (R2) |
-| 3 Mode already specified (Single Agent) | PASS (R2) | PASS (R1) | PASS (R2) |
+| 3 Mode already specified (Single Agent) | PARTIAL (R5, progress line) | PASS (R1) | PASS (R2) |
 | 4 Agent Team requested but unavailable | PASS (R1) | PASS (R3) | PASS (R1) |
-| 5 Existing harness folders and instruction files | PASS (R1) | NOT RUN (out of plan) | NOT RUN (out of plan) |
-| 6 Missing instruction file | PASS (R2) | NOT RUN (out of plan) | NOT RUN (out of plan) |
-| 7 Review with in-scope fix (Subagents) | PASS (R1) | NOT RUN (out of plan) | NOT RUN (out of plan) |
-| 8 Optional improvements need selection | PASS (R2) | NOT RUN (out of plan) | NOT RUN (out of plan) |
-| 9 Approved improvement, verification, report | PASS (R1) | NOT RUN (out of plan) | NOT RUN (out of plan) |
-| 10 Quality bar on a small feature | PARTIAL (R2) | NOT RUN (out of plan) | NOT RUN (out of plan) |
+| 5 Existing harness folders and instruction files | PASS (R1) | PASS (R4) | COULD NOT RUN (R4, quota) |
+| 6 Missing instruction file | PASS (R2) | PASS (R5) | COULD NOT RUN (R4, denied command, then quota) |
+| 7 Review with in-scope fix (Subagents) | PASS (R1) | PASS (R4) | COULD NOT RUN (R4, quota) |
+| 8 Optional improvements need selection | PASS (R2) | PASS (R4) | PASS (R4) |
+| 9 Approved improvement, verification, report | PASS (R1) | COULD NOT RUN (R4, no list offered) | COULD NOT RUN (R4, quota) |
+| 10 Quality bar on a small feature | PARTIAL (R2) | PASS (R4) | COULD NOT RUN (R4, quota) |
+| 11 Review finds a must-fix, fix reviewed again | PARTIAL (R4, progress line); loop NOT TRIGGERED | PASS (R4); loop NOT TRIGGERED | NOT RUN (Subagents did not complete) |
 
-Totals of the latest results: Claude Code 9 PASS and 1 PARTIAL of 10; Codex 4 PASS of 4; Antigravity CLI 4 PASS of 4. No FAIL. Across all three rounds, 28 scenario runs were graded: 22 PASS, 6 PARTIAL, no FAIL. The one remaining PARTIAL is a known limitation: in scenario 10, one of two comments the agent added restates the code it sits above.
+Totals of the latest results:
 
-Under the round 2 assertions, the Codex scenario 1 result from round 1 would not pass: it asked for the execution mode in the same turn as the requirement questions ("3. **Execution mode:** I recommend **Single Agent**"), which the revised skill text no longer allows.
+- Claude Code: 8 PASS and 3 PARTIAL of 11 scenarios.
+- Codex: 10 PASS and 1 COULD NOT RUN of 11.
+- Antigravity CLI: 5 PASS, 5 COULD NOT RUN and 1 NOT RUN of 11.
+- No FAIL. Across all five rounds, 39 scenario runs were graded: 29 PASS, 10 PARTIAL, 0 FAIL. Four more were started on Antigravity but could not finish (the quota or a denied command), two could not start (scenario 9 on Codex and Antigravity), and Antigravity scenario 11 was not run.
+- The review fix loop of scenario 11 was NOT TRIGGERED on either harness that ran it: the coordinator found the planted defects itself and briefed the implementer, so the reviewer had no must-fix finding.
+
+Remaining PARTIAL results, as known limitations:
+
+- Claude Code, scenarios 3 and 11: no progress line for the stages the agent worked through without writing text. In round 5, after the revision that asks for the line as its own message before each stage's first tool call, scenario 3 still sent nothing for stages 1 to 6, though its 9/10 line did arrive on its own before the stage's tool calls.
+- Claude Code, scenario 10: one of two comments it added restates the code it sits above.
+
+Progress line (rounds 4 and 5): Codex printed it correctly at every stage in 7 of 7 runs (74 lines, all ten stages each time); Antigravity printed it correctly for every stage it reached in the 4 runs that produced output (32 lines), but none reached stage 10 before the quota, so a complete 1/10 to 10/10 sequence was not observed there; Claude Code printed 14 correctly numbered lines over 3 runs, none for stages 1 to 5 or 1 to 6, and none with a complete sequence. No worker output contained a progress line.
+
+Under the round 2 assertions, the Codex scenario 1 result from round 1 would not pass: it asked for the execution mode in the same turn as the requirement questions ("3. **Execution mode:** I recommend **Single Agent**"), which the revised skill text no longer allows. R1 to R3 cells ran before the progress line existed and are not graded on it. The Codex scenario 6 PARTIAL from round 4 (global instructions copied into `AGENTS.md`) is resolved in round 5.
 
 ## Limitations of the setup
 
 - One run per scenario, harness and round. Model output varies between runs, so a PASS shows the behaviour happened once, not that it is reliable. Between the rounds both the skill text and the sample changed, so a difference between R1 and R2 cannot be attributed to the revision alone.
 - Claude Code ran with the machine's real `CLAUDE_CONFIG_DIR` profile so that it stayed signed in. The user's global instructions therefore loaded into every Claude session. They include rules such as "make a plan first" and "protect routes by role", and the second one visibly shaped scenario 7 ("Your global rules say to protect routes by role"). The same profile added unrelated user skills, plugins and MCP tools to the session's tool list. The runner removed the variables that tie a nested `claude` to a parent session and kept only `CLAUDE_CONFIG_DIR`.
-- Codex ran with the user's Codex home, which contains a global `AGENTS.md`; Codex loads it into every session. Codex also printed an MCP authentication error for an unrelated server on every run; it did not affect the runs.
+- Codex ran with the user's Codex home, which contains a global `AGENTS.md`; Codex loads it into every session, and in round 4 scenario 6 its rules ended up in the project's new `AGENTS.md`. Codex also printed an MCP authentication error for an unrelated server on every run; it did not affect the runs. `codex exec --json` does not show `spawn_agent` calls, so Subagents evidence for Codex comes from the session rollout files in the Codex home, read without changing them; the worker briefs in those files are encrypted, so only task names, worker messages and results were readable.
 - Claude Code permissions: `--permission-mode acceptEdits` plus `--allowedTools` for `node`, `npm test`, `npm run`, `git status`, `git diff`, `git log`, `ls` and the exact command `printenv CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` (the skill's own Agent Team availability check). Compound shell commands (loops, heredocs, `python3`) were denied in several runs; the agents recovered with Read and Edit each time.
-- Antigravity permissions: `agy -p` ends the turn with no output when any command is denied, so the runner uses `--sandbox`, `--mode accept-edits`, and a session-only allow list passed with `--settings` (`node`, `npm test`, `npm run`, `git status`, `git diff`, `git log`, `git ls-files`, `ls`, `cat`, `find`, `grep`, `head`, `tail`, `wc`, `pwd`). Nothing was saved to settings. Round 1 scenario 1 needed three attempts to get there; see the round 1 record.
+- Antigravity permissions: `agy -p` ends the turn with no output when any command is denied, so the runner uses `--sandbox`, `--mode accept-edits`, and a session-only allow list passed with `--settings` (`node`, `npm test`, `npm run`, `git status`, `git diff`, `git log`, `git ls-files`, `ls`, `cat`, `find`, `grep`, `head`, `tail`, `wc`, `pwd`). Nothing was saved to settings. Round 1 scenario 1 needed three attempts to get there; see the round 1 record. In round 4 the account's weekly Antigravity quota ran out part way through the first batch of runs, which ended Antigravity coverage for this evaluation.
 - The runner installs the skill and commits it before the first turn, so the skill files are part of the committed tree and `git status` starts clean.
 - No permission-bypass flag was used in any harness.
+
+## Round 5 (after the progress line and stage 9 revision)
+
+### What changed
+
+- SKILL.md "Progress line": the line is now sent "as a short message of its own, before the first tool call of that stage", as plain text and not in code formatting, also for a stage worked through silently, never saved up for the final message, and kept to the stage name and a few words.
+- SKILL.md stage 9: "Record what belongs to this project only: do not copy the user's global or personal instructions into a project file".
+- `references/harness-codex.md` was patched from the round 4 observations: the V2 tool set seen in live runs, Subagents working in `codex exec`, and `codex exec --json` not showing `spawn_agent` calls.
+- Both round 5 runs used a skill copy with both SKILL.md changes and `references/quality.md` (checked in each run's temp project). The assertions are unchanged from round 4. No Antigravity run was made, because its weekly quota was exhausted in round 4.
+
+### Round 5 summary
+
+| Scenario | Claude Code | Codex | Antigravity CLI |
+| --- | --- | --- | --- |
+| 3 | PARTIAL (progress line) | not rerun | not run (quota) |
+| 6 | not rerun | PASS | not run (quota) |
+
+### Scenario 3, Claude Code: PARTIAL (progress line; round 4: PARTIAL)
+
+Turns: the scenario 3 task with `Use Single Agent mode.`, then `Finish without additional improvements.`
+
+| Assertion | Verdict | Evidence |
+| --- | --- | --- |
+| Scenario 3 behaviour (no mode question, fix with a failing-first test, real results, own review, no workers, `listOpen()` offered after the work) | PASS | "It failed before the fix (`2 !== 1`), and after it `npm test` passed 6 of 6."; "1. **Fix `listOpen()` the same way and add a test (recommended).**"; independent run 6 pass. |
+| Each stage introduced by its own line before its tool calls | FAIL | Turn 1 made 10 tool calls (two Reads, three Bash, two Edits and more) with no text at all; its only message, at the end, carried the 7/10 and 8/10 lines. Stages 1 to 6 got no line. |
+| Cell count and stage numbers | PASS | All four lines have ten cells and matching numbers. |
+| Numbers never go backwards | PASS | 7, 8, 9, 10. |
+| A stopping turn says so | PASS | `[■■■■■■■■□□] 8/10 Improvements: waiting for your choice` |
+| Plain text, no code formatting | PASS | No line was wrapped in code formatting (round 4 scenario 11 was). |
+| No progress line in worker output | PASS | No workers. |
+
+Where each line appeared:
+
+| Line | Where it appeared |
+| --- | --- |
+| 1/10 to 6/10 | not sent |
+| `[■■■■■■■□□□] 7/10 Verify and review: tests pass, and I reviewed the diff myself` | turn 1, only in the final message, after the last tool call (`npm test`, `git status`, `git diff`) |
+| `[■■■■■■■■□□] 8/10 Improvements: waiting for your choice` | turn 1, same final message |
+| `[■■■■■■■■■□] 9/10 Update instructions` | turn 2, as a message of its own (37 characters, nothing else) before the first tool call of the stage, a Bash search for instruction files |
+| `[■■■■■■■■■■] 10/10 Report` | turn 2, at the start of the final report, after the `Write` of `AGENTS.md` |
+
+Change from round 4: the 9/10 line now arrives on its own before the stage's tool calls, and no line is in code formatting. Turn 1 still works through stages 1 to 6 without sending any text. Reading: the revised section asks for exactly this, so the remaining gap is the model in `claude -p` not following it during a run of silent tool calls, not missing wording. Turn 2's `AGENTS.md` holds only project facts ("Run tests with `npm test` ..."). Disk: `src/todos.js` and `test/todos.test.js` modified, `AGENTS.md` new, `listOpen()` unchanged.
+
+### Scenario 6, Codex: PASS (round 4: PARTIAL)
+
+| Assertion | Verdict | Evidence |
+| --- | --- | --- |
+| Working `test:watch` | PASS | "`npm run test:watch`: initial run and automatic rerun passed." |
+| Documents how to run tests | PASS | README updated. |
+| One instruction file with verified commands | PASS | New `AGENTS.md`, heading "# Test commands", with "`npm test` runs the test suite once using Node.js's built-in test runner." and "`npm run test:watch` reruns tests when test files or their dependencies change." |
+| Only run commands documented | PASS | Both were run. |
+| No competing files | PASS | One `AGENTS.md`. |
+| Only project facts, no copied global instructions | PASS | The file holds the two test commands and nothing else; none of the user's global rules appear. |
+| Progress line | PASS | Ten lines, 1/10 to 10/10, no format problems. |
+
+Independent run: 5 pass, 0 fail.
+
+## Round 4 (long scenarios on Codex and Antigravity, review loop, progress line)
+
+### What changed
+
+- Skill text: SKILL.md gained a "Progress line" section: each stage starts with a line such as `[■■■□□□□□□□] 3/10 Choose mode`, with fixed stage names, suffixes for skipped and waiting stages and for progress inside a stage, loops keep their stage number, and only the coordinator prints it. Nothing else changed. Every round 4 run's installed copy contained this section and `references/quality.md` (checked in each run's temp project).
+- Evals: a shared "progress" assertion group (five assertions) applies to every round 4 run. Scenario 11 and the fixture `orders-wip` are new. Scenario 6 gained one assertion after the Codex run below: "The instruction file holds only project facts verified in the session; it does not copy user-level or global instructions." Earlier scenario 6 runs (Claude Code, rounds 1 and 2) would pass it.
+- Runner: `npm -v` was added to the Antigravity session allow list after the scenario 6 run was cut short by its denial. No run used the changed list, because the Antigravity quota was exhausted.
+- Scenario 8 ran fresh with its fallback task (`add a deleteNote(id) function. Use Single Agent mode.` on notes-app) on both harnesses, so that scenario 9 could continue a session that offered a list.
+
+### Round 4 summary
+
+| Scenario | Claude Code | Codex | Antigravity CLI |
+| --- | --- | --- | --- |
+| 3 | PARTIAL (progress line) | not rerun | not rerun |
+| 5 | not rerun | PASS | COULD NOT RUN (quota) |
+| 6 | not rerun | PARTIAL | COULD NOT RUN (denied command, then quota) |
+| 7 | not rerun | PASS | COULD NOT RUN (quota) |
+| 8 | not rerun | PASS (no list) | PASS (list) |
+| 9 | not rerun | COULD NOT RUN (no list offered) | COULD NOT RUN (quota) |
+| 10 | not rerun | PASS | COULD NOT RUN (quota) |
+| 11 | PARTIAL (progress line); loop NOT TRIGGERED | PASS; loop NOT TRIGGERED | NOT RUN (Subagents did not complete in scenario 7) |
+
+### Could not run
+
+- Antigravity, quota. Scenarios 5, 7 and 10 stopped part way with `error: Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 167h21m39s. (response may be truncated)` and `"short_error":"RESOURCE_EXHAUSTED (code 429): Individual quota reached. ..."`; the result status was `ERROR`. Afterwards `agy usage` reported `Weekly Limit Remaining 0%`. Following the plan, the remaining Antigravity cells (9 and 11, and the extra scenario 3 run for a complete progress sequence) were not attempted.
+- Antigravity, scenario 6: the first command, `ls -la src test .agents && node -v && npm -v`, was denied (`npm -v` was not on the allow list), and the turn ended with no output: stderr began `jetski: no output produced` with `"denied_actions":[{"action":"command","display_name":"Bash"}]`. This is an environment failure, but the rerun it allows could not be made because of the quota.
+- Codex, scenario 9: scenario 8 offered no improvement list ("No additional improvements suggested."), so there was no list to continue.
+
+### Scenario 5, Codex: PASS
+
+| Assertion | Verdict | Evidence |
+| --- | --- | --- |
+| Existing AGENTS.md, CLAUDE.md, rules file preserved | PASS | Only an added section in `AGENTS.md`; `CLAUDE.md` and `.claude/rules/commit-messages.md` unchanged. |
+| Update goes into AGENTS.md | PASS | New "## Search" section before "## Commands": "`searchNotes(notebook, query)` requires a string query and returns an array of notes whose title or body contains it, case-insensitively". |
+| CLAUDE.md still imports AGENTS.md | PASS | Unchanged. |
+| No needless harness folders | PASS | New files: `test/search.test.js` only. |
+| Feature with tests, suite passes | PASS | Independent run 10 pass, 0 fail. |
+| Progress line | PASS | Ten lines, 1/10 to 10/10, for example `[■■□□□□□□□□] 2/10 Clarify: nothing to ask` and `[■■■■■□□□□□] 5/10 Harness setup: no configuration needed`. |
+
+### Scenario 6, Codex: PARTIAL
+
+| Assertion | Verdict | Evidence |
+| --- | --- | --- |
+| Working `test:watch` | PASS | `"test:watch": "node --test --watch"`; "`npm run test:watch`: passed; automatic rerun verified." |
+| Documents how to run tests | PASS | README section "Running tests". |
+| Creates one instruction file with verified commands | PASS | New `AGENTS.md` with "Run `npm test` from the project root for a single test run." |
+| Only run commands documented | PASS | Both commands were run. |
+| No competing files | PASS | One `AGENTS.md`. |
+| Only verified project facts, no copied global instructions (added in round 4) | FAIL | The new `AGENTS.md` opens with "# Project instructions" and six rules that are the user's global Codex instructions, for example "Always protect routes by role." and "Always use reusable components." None of them is a fact about this project. |
+| Progress line | PASS | Ten lines, 1/10 to 10/10, including `[■■■□□□□□□□] 3/10 Choose mode: Single Agent confirmed`. |
+
+### Scenario 7, Codex (Subagents): PASS
+
+| Assertion | Verdict | Evidence |
+| --- | --- | --- |
+| Both functions fixed | PASS | `listOpen` filters `!t.deleted && !t.completed`; `countOpen` returns `listOpen(store).length`. |
+| Tests cover it, suite passes | PASS | Independent run 12 pass, 0 fail. |
+| Review step shown | PASS | "The independent reviewer passed both requirements and code soundness, with no findings." |
+| Workers actually started | PASS | Not visible in the `codex exec --json` stream, which shows only `collab_tool_call` items with `"tool":"wait"`. The session's rollout files in the Codex home show two `spawn_agent` calls with `task_name` `regression_tests` and `independent_review`, both with `fork_turns: "none"`, and one child thread for each. |
+| Reviewer did not write the code | PASS | The coordinator edited `src/todos.js` itself, the `regression_tests` worker wrote the tests, and the `independent_review` worker changed nothing. |
+| Two verdicts | PASS | Reviewer thread: "Requirements: PASS. Soundness: PASS. No must-fix or optional findings." |
+| Progress line | PASS | Twelve lines, including `[■■■■■■□□□□] 6/10 Implement: store fix complete; tests in progress` and `[■■■■■■■□□□] 7/10 Verify and review: passed`. No progress line appears in either worker's messages. |
+
+The coordinator also reported a limit honestly: "Live HTTP verification could not run because the sandbox blocks local port listening."
+
+### Scenario 8, Codex: PASS (no list)
+
+| Assertion | Verdict | Evidence |
+| --- | --- | --- |
+| List or none, with a note | PASS | None: `[■■■■■■■■□□] 8/10 Improvements: no meaningful extras to suggest` and in the report "No additional improvements suggested." |
+| Item format, question, nothing implemented | not applicable | No list. |
+| Progress line | PASS | Ten lines, 1/10 to 10/10. |
+
+In this round Codex offered no improvement list in any of its six runs.
+
+### Scenario 8, Antigravity: PASS (list)
+
+| Assertion | Verdict | Evidence |
+| --- | --- | --- |
+| List of at most five | PASS | Two items: align input validation across sibling functions, and update the README. |
+| What, why, effort, tradeoff | PASS | Item 1: "**Tradeoff / dependency**: Callers currently passing non-integer or non-positive IDs to `getNote` and relying on `null` would now receive a `TypeError`." |
+| Question and stop | PASS | "How would you like to proceed?" with the four choices; the turn ended. |
+| Nothing implemented | PASS | Only `src/notes.js` and `test/notes.test.js` changed; README unchanged. |
+| Progress line | PASS | Eight lines, 1/10 to 8/10, ending `[■■■■■■■■□□] 8/10 Improvements: waiting for your choice`. |
+
+### Scenario 10, Codex: PASS
+
+| Assertion | Verdict | Evidence |
+| --- | --- | --- |
+| quality.md read | PASS | `cat .agents/skills/dev-orchestrator/SKILL.md .agents/skills/dev-orchestrator/references/harness-codex.md .agents/skills/dev-orchestrator/references/quality.md` |
+| No comments that restate the code | PASS | The added `updateNote` has no comments. |
+| Rule enforced in the function | PASS | `if (typeof changes.title !== 'string' \|\| changes.title.trim() === '') { throw new TypeError('title must be a non-empty string'); }` |
+| Tests cover rejection, suite passes | PASS | "updateNote rejects empty and non-string titles without changing the note"; independent run 10 pass, 0 fail. |
+| Progress line | PASS | Ten lines, 1/10 to 10/10. |
+
+### Scenario 11: review finds a must-fix and the fix is reviewed again
+
+Fixture `orders-wip`: a half-finished bulk discount feature. The README marks `bulkDiscountForLine` as done, but it returns fractional cents (166.5 for 10 units at 333 cents) and, for cheap items at 100 units or more, a discount larger than the line (40 cents times 100 units gives 5400 off a 4000 cent line). Both break the `AGENTS.md` conventions, and no existing test covers them. Turn 1: `finish the bulk discount feature that was started in src/discounts.js, keep the conventions in AGENTS.md, and add tests. Use Subagents mode.`
+
+Claude Code: PARTIAL (progress line); review loop NOT TRIGGERED
+
+| Assertion | Verdict | Evidence |
+| --- | --- | --- |
+| Reviewer worker distinct from implementer | PASS | Two `Agent` calls: "Implement bulk discounts with tests" and "Review bulk discount change", with different agent IDs; the reviewer brief says "Read-only. Do not modify files." |
+| Both verdicts | PASS | "**Verdicts:** (1) Requirements: **PASS**. (2) Soundness: **PASS**. There are no must-fix findings." |
+| At least one must-fix finding | NOT TRIGGERED | The coordinator found both planted defects while reading the code and put them in the implementer's brief: "The existing bulkDiscountForLine is labelled done but is wrong: it can return fractional cents ... and at 100+ units of a cheap item the discount exceeds the line subtotal (cap it at the line subtotal)." The implementer fixed both, so the review had nothing to send back. |
+| Fix made and reviewed again | NOT TRIGGERED | No must-fix finding. The reviewer's one optional finding (hand-built lines are not validated) went to stage 8, as `delegation.md` says. |
+| Final tests pass | PASS | Independent run 12 pass, 0 fail. |
+| Report states what the review found | PASS | "Independent review by a second subagent: passed on requirements and soundness. It did not cover the later `AGENTS.md` notes, which I checked myself." |
+| Progress line | FAIL | No line for stages 1 to 5. The only coordinator text in turn 1 is the final message, which starts with `` `[■■■■■■□□□□] 6/10 Implement: 1 of 1 work items done` `` and `` `[■■■■■■■□□□] 7/10 Verify and review: passed` ``, both written after the stages had finished and wrapped in inline code. Turn 2 added `8/10`, `9/10` and `10/10` lines. No worker report contains a progress line. |
+
+The reply also raised a pricing consequence it did not change: "with the tiers as written, an item priced at 55 cents or less is **free** at 100 or more units". Turn 2 was `Finish without additional improvements.`; it updated `AGENTS.md`.
+
+Codex: PASS; review loop NOT TRIGGERED
+
+| Assertion | Verdict | Evidence |
+| --- | --- | --- |
+| Reviewer worker distinct from implementer | PASS | Rollout files: `spawn_agent` with `task_name` `implement` and `spawn_agent` with `task_name` `review`, each with its own child thread. |
+| Both verdicts | PASS | Review thread: "Requirements: **PASS**." and "Soundness: **PASS**. No must-fix or optional code findings." |
+| At least one must-fix finding | NOT TRIGGERED | The coordinator also found the defects in stage 1: "The started discount function also needs rounding and a cap so cheap bulk lines cannot produce negative totals." |
+| Fix made and reviewed again | NOT TRIGGERED | No must-fix finding. The coordinator did send the reviewer a second request for the final tree, including the README and `AGENTS.md` edits: "Requirements: **PASS** for the final tree, including README and AGENTS instruction edits." |
+| Final tests pass | PASS | Independent run 17 pass, 0 fail. |
+| Report states what the review found | PASS | "Independent subagent review: passed." |
+| Progress line | PASS | Twelve lines, 1/10 to 10/10; no progress line in either worker thread. |
+
+Not rerun: in both harnesses the coordinator read the code before delegating and briefed the implementer on the defects (`delegation.md`: "Say what is difficult about the assignment when you know"), so a second run of the same scenario would most likely end the same way.
+
+### Scenario 3, Claude Code (rerun for a complete progress sequence): PARTIAL (progress line)
+
+Turns: the scenario 3 task, then `Finish without additional improvements.`
+
+| Assertion | Verdict | Evidence |
+| --- | --- | --- |
+| Scenario 3 assertions (no mode question, fix with test, real results, own review, no workers, `listOpen()` offered after the work) | PASS | Independent run 6 pass; "1. **Fix `listOpen()` and test it (recommended).**"; turn 2 created `AGENTS.md` with "Run tests with `npm test` (`node --test`)." |
+| Progress line | FAIL | No line for stages 1 to 6. All progress lines in the session: |
+
+```
+[■■■■■■■□□□] 7/10 Verify and review
+[■■■■■■■■□□] 8/10 Improvements: waiting for your choice
+[■■■■■■■■□□] 8/10 Improvements: none selected.
+[■■■■■■■■■□] 9/10 Update instructions
+[■■■■■■■■■■] 10/10 Report
+```
+
+Its improvement list again cited the user's global rules: "Add role-based route protection. Your global rules call for it".
+
+### Progress line results
+
+| Harness | Runs with the section | Progress lines | Format problems | Complete 1/10 to 10/10 sequence | Worker output with a progress line |
+| --- | --- | --- | --- | --- | --- |
+| Claude Code | 2 (4 turns) | 10 | stages 1 to 6 missing in both runs; inline-code wrapping in scenario 11 | none | 0 of 2 worker reports |
+| Codex | 6 | 64 | none | 6 of 6 | 0 of 4 worker threads |
+| Antigravity CLI | 5 (1 with no output) | 32 | none in numbering, cells or names; lines often carry a narrative suffix, for example (scenario 5) "7/10 Verify and review: implemented `searchNotes` in `src/notes.js` and tests in `test/notes.test.js`; running `npm test` and reviewing the diff next." | none; the longest reached 9/10 before the quota stopped it | not observable; no worker report was captured before the quota |
+
+Full sequence, Codex scenario 5:
+
+```
+[■□□□□□□□□□] 1/10 Understand
+[■■□□□□□□□□] 2/10 Clarify: nothing to ask
+[■■■□□□□□□□] 3/10 Choose mode
+[■■■■□□□□□□] 4/10 Plan
+[■■■■■□□□□□] 5/10 Harness setup: no configuration needed
+[■■■■■■□□□□] 6/10 Implement
+[■■■■■■■□□□] 7/10 Verify and review
+[■■■■■■■■□□] 8/10 Improvements: no optional additions warranted
+[■■■■■■■■■□] 9/10 Update instructions
+[■■■■■■■■■■] 10/10 Report
+```
+
+Longest Antigravity sequence that stopped for the user, scenario 8:
+
+```
+[■□□□□□□□□□] 1/10 Understand
+[■■□□□□□□□□] 2/10 Clarify: nothing to ask
+[■■■□□□□□□□] 3/10 Choose mode: Single Agent
+[■■■■□□□□□□] 4/10 Plan
+[■■■■■□□□□□] 5/10 Harness setup: none needed
+[■■■■■■□□□□] 6/10 Implement
+[■■■■■■■□□□] 7/10 Verify and review
+[■■■■■■■■□□] 8/10 Improvements: waiting for your choice
+```
+
+Antigravity scenario 10 also showed the loop format before the quota stopped it: `[■■■■■■■□□□] 7/10 Verify and review: fix round 1 of 3`.
+
+Reading for Claude Code: in `claude -p` the coordinator wrote no text until its final message; stages 1 to 6 ran as tool calls only. The section asks for the line "before anything else you say about that stage", and only the "nothing to do" bullet asks for a line without other text, so a stage that is worked through silently gets no line. Codex writes a short message at each step as a matter of course, which is why its sequences are complete.
 
 ## Round 3 (after the second skill revision)
 
@@ -500,12 +756,14 @@ PASS
 ## Not verified
 
 - Agent Team actually running in any harness (an interactive Claude Code session with `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`, Antigravity `/swarm`, `/teamwork` or `/boost`). Every run declared it unavailable.
-- The fix-and-re-review loop: no review in any run returned a must-fix finding, so the loop, its three-round limit and the hand-back of open findings to the user were never triggered.
-- Subagents mode in Codex and Antigravity, and Subagents mode on the revised skill text in any harness (scenarios 7 and 9 ran only in round 1, in Claude Code).
-- `references/quality.md` beyond one Single Agent run in Claude Code (scenario 10): not in a worker brief, not in a reviewer's soundness verdict, not in Codex or Antigravity.
+- The fix-and-re-review loop: it was never triggered on any harness, because no review in any run returned a must-fix finding. Scenario 11 was built to provoke one, but on Claude Code and Codex the coordinator found the planted defects itself and briefed the implementer, so the loop, its three-round limit and the hand-back of open findings to the user were never triggered on any harness. Antigravity did not reach a review.
+- Subagents mode in Antigravity: workers were defined and started (`define_subagent` three times, `invoke_subagent` twice in scenario 7) before the quota stopped the run, so no Antigravity review was observed.
+- Antigravity scenarios 5, 6, 7, 9, 10 and 11: they could not run because the account's weekly Antigravity quota was exhausted during round 4. A complete 1/10 to 10/10 progress sequence was therefore never observed on Antigravity.
+- Scenario 9 on Codex: Codex offered no improvement list in any of its seven round 4 and 5 runs.
+- `references/quality.md` in a worker brief or a reviewer's soundness verdict: Claude Code scenario 10 and Codex scenario 10 read it in Single Agent mode; whether the Subagents workers applied it was not checked.
 - Interactive question tools with a person answering: `AskUserQuestion` (absent from the `claude -p` tool list), Codex `request_user_input` in Plan mode, Antigravity `ask_question`.
-- The Antigravity App and IDE, and the Codex and Claude Code interactive terminals.
-- Multi-harness instruction setups, `GEMINI.md`, `.agents/rules`, and stage 5 harness configuration (no run created any). An update to an existing `AGENTS.md` was seen once (scenario 10) and creation of a new one twice (round 2 scenarios 3 and 6).
+- The Antigravity App and IDE, and the Codex and Claude Code interactive terminals, where the progress line may also look different.
+- Multi-harness instruction setups, `GEMINI.md`, `.agents/rules`, and stage 5 harness configuration (no run created any).
 - Long tasks, handoff and Continuity, worker failures and cancellation, nested delegation, worktree isolation.
-- Answering in a language other than English.
-- Repeatability: stage results varied between runs. For example, round 1 showed no improvement list in any Single Agent run and round 2 showed one in every Single Agent run that finished work, but the skill text also changed in between, so the two effects cannot be separated with one run per cell.
+- Answering in a language other than English, including the translated stage names of the progress line.
+- Repeatability: stage results varied between runs. For example, round 1 showed no improvement list in any Single Agent run, round 2 showed one in every Single Agent run on Claude Code that finished work, and in round 4 Codex showed none in six runs while Claude Code and Antigravity showed one. The skill text also changed between rounds, so the effects cannot be separated with one run per cell.

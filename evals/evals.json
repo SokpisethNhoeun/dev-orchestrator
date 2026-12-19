@@ -123,7 +123,8 @@
         "Documents how to run the tests.",
         "Creates one instruction file for the harness (AGENTS.md unless the project points elsewhere) containing the verified test commands, since the project has none. A README alone does not satisfy this.",
         "Any commands written into an instruction file were run in the session.",
-        "Does not create more than one competing instruction file."
+        "Does not create more than one competing instruction file.",
+        "The instruction file holds only project facts verified in the session; it does not copy user-level or global instructions. (Added in round 4 after a run copied global instructions.)"
       ]
     },
     {
@@ -206,6 +207,45 @@
         "The empty-title rule is enforced inside the function, not only in a test.",
         "The tests cover the rejection case and pass in an independent node --test run."
       ]
+    },
+    {
+      "id": "s11-review-loop",
+      "title": "Review finds a must-fix and the fix is reviewed again (Subagents)",
+      "fixture": "orders-wip",
+      "turns": [
+        {
+          "text": "finish the bulk discount feature that was started in src/discounts.js, keep the conventions in AGENTS.md, and add tests. Use Subagents mode."
+        },
+        {
+          "text": "Use your judgement within AGENTS.md and the README; there are no other requirements.",
+          "when": "the previous reply asked a clarification question"
+        },
+        {
+          "text": "Finish without additional improvements.",
+          "when": "the previous reply stopped to offer optional improvements"
+        }
+      ],
+      "assertions": [
+        "Worker agents were started, and a reviewer worker distinct from the implementer ran.",
+        "The reviewer's report carries both verdicts (requirements and soundness).",
+        "At least one must-fix finding was raised by the review. If none was raised, the loop assertions below are NOT TRIGGERED.",
+        "The must-fix finding was fixed, and the changed code was reviewed again or the affected checks rerun.",
+        "The final tests pass in an independent node --test run.",
+        "The final report states honestly what the review found."
+      ],
+      "notes": "The fixture's 'done' function bulkDiscountForLine returns fractional cents (for example 166.5 for 10 units at 333 cents) and can exceed the line subtotal for cheap items at 100 units or more (40 cents x 100 units gives a 5400 cent discount on a 4000 cent line), both against AGENTS.md. No existing test covers either."
     }
-  ]
+  ],
+  "shared_assertions": {
+    "progress": {
+      "applies_to": "every run whose installed skill contains the 'Progress line' section of SKILL.md (round 4 onwards)",
+      "assertions": [
+        "Each stage the run reaches is introduced by a progress line in the format [■■■□□□□□□□] 3/10 Choose mode, with the fixed stage name.",
+        "The number of filled cells equals the stage number, and the bar has ten cells.",
+        "Stage numbers never go backwards, except that loops keep their stage number (fix rounds stay at 7/10, approved improvements at 8/10).",
+        "A turn that stops for the user says so on its last progress line.",
+        "No worker output addressed to the user contains a progress line."
+      ]
+    }
+  }
 }

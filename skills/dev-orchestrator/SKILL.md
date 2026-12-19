@@ -25,6 +25,26 @@ In any other harness, follow this file using only capabilities you can see in th
 
 A capability counts as available only when the current session actually exposes it. Documentation, memory of another harness, or a folder that looks right are not evidence.
 
+## Progress line
+
+The user should be able to see at any moment where the task stands. At the moment you enter a stage, send its progress line as a short message of its own, before the first tool call of that stage and before anything else you say about it:
+
+```
+[■■■□□□□□□□] 3/10 Choose mode
+```
+
+Send it as plain text, not inside code formatting, and send it even for a stage you work through without saying anything else. Do not save the lines up for the final message: a progress bar that arrives together with the report tells the user nothing while the work is running.
+
+The bar has ten cells and the number of filled cells equals the stage number. Keep the line to the stage name and a few words; details go in the text below it. Use these stage names: 1 Understand, 2 Clarify, 3 Choose mode, 4 Plan, 5 Harness setup, 6 Implement, 7 Verify and review, 8 Improvements, 9 Update instructions, 10 Report. When you answer in another language, translate the name and keep the bar and the numbers.
+
+- A stage with nothing to do still gets its line, with the reason after the name: `[■■□□□□□□□□] 2/10 Clarify: nothing to ask`. Several short stages can share one message, each on its own line.
+- When you stop for the user, say so on the line: `[■■■□□□□□□□] 3/10 Choose mode: waiting for your choice`.
+- Inside a long stage, show how far it is after the name: `[■■■■■■□□□□] 6/10 Implement: 2 of 4 work items done`.
+- Work that loops keeps the number of the stage it belongs to. A review fix reads `7/10 Verify and review: fix round 1 of 3`, and approved improvements read `8/10 Improvements: implementing 2 selected items`.
+- Only you print progress lines. Workers report to you, not to the user.
+
+If the harness has task tracking, keep it in step with the stages as well. The progress line is still shown, because not every surface displays the task list.
+
 ## 1. Understand the task
 
 Before changing application code:
@@ -159,7 +179,7 @@ Look at the existing instruction hierarchy first and update the right file or se
 
 Record durable information a future developer or agent needs: verified setup, build, test and run commands; required environment variable names (never values); architecture and module boundaries; confirmed conventions; new behavior or constraints to preserve; testing expectations; known limitations and practical troubleshooting; ongoing agent responsibilities or file ownership.
 
-Keep it short and true. No transcript, task log or growing changelog, no commands you did not run, no behavior you did not verify. Preserve unrelated and user-written content. If several harness instruction files exist, keep their guidance consistent without duplicating it.
+Keep it short and true. No transcript, task log or growing changelog, no commands you did not run, no behavior you did not verify. Preserve unrelated and user-written content. Record what belongs to this project only: do not copy the user's global or personal instructions into a project file, since they already load on their own and a project file is shared with everyone who clones the repository. If several harness instruction files exist, keep their guidance consistent without duplicating it.
 
 If an existing instruction materially conflicts with the requested change, raise the conflict with the user; do not silently rewrite the rule.
 

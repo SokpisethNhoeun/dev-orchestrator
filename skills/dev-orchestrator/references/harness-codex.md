@@ -1,6 +1,6 @@
 # Codex
 
-Verified against Codex documentation and source (CLI 0.170.0 locally, 0.179.0 latest) on 2026-12-19, and by live `codex exec` runs on CLI 0.170.0 on 2026-12-19.
+Verified against Codex documentation and source (CLI 0.170.0 locally, 0.179.0 latest) on 2026-12-19, and by live `codex exec` runs on CLI 0.170.0 on 2026-12-19, including Single Agent and Subagents runs.
 When this file and the current session disagree, trust what the session shows: your tool list, tool descriptions and tool errors.
 
 Claims marked "(source)" come from the openai/codex source code, not the documentation. Claims marked "(inference)" are conclusions drawn from documented or source facts and were not observed directly. Claims marked "(observed)" come from those live runs.
@@ -35,7 +35,7 @@ Available when your tool list contains `spawn_agent`. If it does not, subagents 
 
 Two tool sets exist. Use the one you have.
 
-| Action | V1 (default) | V2 (feature `multi_agent_v2`, off by default) |
+| Action | V1 (default in source) | V2 (feature `multi_agent_v2`, off by default in source) |
 | --- | --- | --- |
 | Start a worker | `spawn_agent` with `message` (or `items`), optional `agent_type`, `fork_context`, `model`, `reasoning_effort` | `spawn_agent` with required `task_name` and `message`, optional `agent_type`, `fork_turns`, `model`, `reasoning_effort` |
 | Send more input | `send_input` with `target`, `message`, optional `interrupt` | `send_message` (delivers, does not start a turn) or `followup_task` (starts a turn if the worker is idle), both with `target` and `message` |
@@ -43,7 +43,7 @@ Two tool sets exist. Use the one you have.
 | Inspect | none | `list_agents` |
 | Stop | `close_agent` with `target`; `resume_agent` with `id` reopens one | `interrupt_agent` or `close_agent` with `target` |
 
-Tool names and parameters above are from source; the docs name the V1 tools in the config reference.
+Tool names and parameters above are from source; the docs name the V1 tools in the config reference. The live `codex exec` sessions on CLI 0.170.0 exposed the V2 set: `spawn_agent` with `task_name` and `fork_turns`, `send_message`, and `wait_agent` with `timeout_ms` (observed). So V2 can be on even though the source default is off; use whichever set your tool list shows.
 
 - `agent_type` selects a built-in role (`default`, `worker`, `explorer`) or a custom agent by its `name`. A custom agent with a built-in name replaces the built-in.
 - Context forking (source): V1 `fork_context: true` copies the current thread history into the worker; omitted or false starts it with only your message. V2 `fork_turns` defaults to `all`; `none` starts without history. Send a complete brief as `message` either way, and use `fork_context: false` or `fork_turns: "none"` for reviewers so their reading stays independent.
@@ -53,6 +53,7 @@ Tool names and parameters above are from source; the docs name the V1 tools in t
 - Workers cannot ask the user (`request_user_input` is root-only). They return questions to you.
 - Model: without an override a worker uses your model and reasoning effort.
 - The user can watch and switch to worker threads with `/subagents`.
+- Subagents mode works in `codex exec` (observed, CLI 0.170.0): workers started with `fork_turns: "none"` began without the conversation history, and the reviewer was a different worker from the one that wrote the code or tests. `codex exec --json` does not show `spawn_agent` calls, only `collab_tool_call` items for waits; the worker threads appear in the session rollout files under the Codex home.
 
 ### Single Agent
 
@@ -103,9 +104,8 @@ Report each finding with a file location and a concrete failure scenario.
 - Whether `request_user_input` appears in the tool list outside Plan mode, or only fails when called.
 - Whether new custom agent files are picked up without a restart.
 - Whether untrusted projects also skip `.codex/agents/`.
-- The exact meaning of `agents.max_depth = 1` and the V2 tool behaviour, which were read from source and not exercised.
-- Subagents mode in a live run: no `spawn_agent` call was made in the observed runs.
+- The exact meaning of `agents.max_depth = 1`, and the V1 tools and the V2 tools other than `spawn_agent`, `send_message` and `wait_agent`, which were read from source and not exercised.
 
-Observed on CLI 0.170.0 (2026-12-19), no longer open: a `codex exec` turn with a `$dev-orchestrator` mention loads the skill, as described under Invocation.
+Observed on CLI 0.170.0 (2026-12-19), no longer open: a `codex exec` turn with a `$dev-orchestrator` mention loads the skill, as described under Invocation; and Subagents mode in a live run, with the V2 tool set, as described under Subagents.
 
 Sources: learn.chatgpt.com/docs pages build-skills, custom-prompts, cli/slash-commands, agent-configuration/subagents, agent-configuration/agents-md, agent-configuration/rules, config-file/config-basic, config-file/config-reference, non-interactive-mode.
