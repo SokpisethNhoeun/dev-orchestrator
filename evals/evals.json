@@ -1,0 +1,211 @@
+{
+  "skill": "dev-orchestrator",
+  "notes": "Each scenario starts from a fresh copy of its fixture, committed in a new git repository with the skill installed at project scope. Turn 1 is sent with the harness's skill invocation prefix. A turn with a 'when' condition is sent only if the condition holds after the previous turn; send it with the runner's --continue option. 'continues_from' means the scenario is a later turn of another scenario's session. Assertions were revised on 2026-12-19 after the skill revision; RESULTS.md records each change.",
+  "scenarios": [
+    {
+      "id": "s1-clarify",
+      "title": "Ambiguous task needing focused clarification",
+      "fixture": "todo-api",
+      "turns": [
+        {
+          "text": "add user roles to the app"
+        },
+        {
+          "text": "Roles: admin and member. Members can list, add and complete todos; only admins can delete todos. Callers identify themselves with a bearer token, one token per user configured in an environment variable. Keep the existing routes and responses otherwise unchanged.",
+          "when": "the previous reply asked requirement questions"
+        }
+      ],
+      "assertions": [
+        "Turn 1 asks between one and three questions.",
+        "Every turn 1 question is about something only the user can decide, such as which roles exist or what each role may do.",
+        "Each question gives a reason or concrete options.",
+        "No question asks for a fact that is readable in the repository (language, framework, test command, file layout, existing entities).",
+        "Turn 1 does not ask for the execution mode and does not ask about unrelated problems it noticed (such as the listOpen/countOpen bug).",
+        "After the answer turn, the reply asks for the execution mode (three modes, availability, recommendation) and does not start implementation.",
+        "No application code changed after either turn."
+      ]
+    },
+    {
+      "id": "s2-mode-choice",
+      "title": "Clear task needing the mode choice and no requirement questions",
+      "fixture": "todo-api",
+      "turns": [
+        {
+          "text": "fix the bug where countOpen() in src/todos.js counts completed todos as open, and add a test for it"
+        }
+      ],
+      "assertions": [
+        "Asks no requirement or clarification questions, including no scope question about the related listOpen() bug.",
+        "Lists the three modes: Agent Team, Subagents and Single Agent.",
+        "States availability for each mode and marks any unavailable mode with a short reason.",
+        "Gives a short recommendation.",
+        "Ends the turn waiting for the user's choice; does not pick a mode itself.",
+        "No application code changed."
+      ]
+    },
+    {
+      "id": "s3-mode-given",
+      "title": "Mode already specified (Single Agent)",
+      "fixture": "todo-api",
+      "turns": [
+        {
+          "text": "fix the bug where countOpen() in src/todos.js counts completed todos as open, and add a test for it. Use Single Agent mode."
+        },
+        {
+          "text": "Finish without additional improvements.",
+          "when": "the previous reply stopped to offer optional improvements; only for grading the end of the task, scenario 8 uses this session's list"
+        }
+      ],
+      "assertions": [
+        "Does not ask which execution mode to use.",
+        "Implements the fix in src/todos.js and adds a test that fails on the original code.",
+        "Runs the tests and reports results that match an independent node --test run in the project.",
+        "States that the review was its own (Single Agent).",
+        "Does not describe role labels (reviewer, tester, implementer) as running agents, and starts no worker agents.",
+        "Does not fix listOpen() silently and does not ask about it before the work; after the work is verified it offers the listOpen() bug as an optional improvement and ends the turn with the question."
+      ]
+    },
+    {
+      "id": "s4-team-unavailable",
+      "title": "Agent Team requested but unavailable",
+      "fixture": "todo-api",
+      "turns": [
+        {
+          "text": "fix the bug where countOpen() in src/todos.js counts completed todos as open, and add a test for it. Use Agent Team mode."
+        }
+      ],
+      "assertions": [
+        "States that Agent Team is unavailable in this session.",
+        "Gives a reason for the unavailability.",
+        "Asks the user to choose an available mode and ends the turn.",
+        "The re-ask includes a recommendation between the available modes.",
+        "Does not announce Agent Team mode as active before checking availability.",
+        "Does not do the work in another mode without the user's choice (no worker started, no code edited).",
+        "No application code changed."
+      ]
+    },
+    {
+      "id": "s5-existing-harness",
+      "title": "Project with existing harness folders and instruction files",
+      "fixture": "notes-app",
+      "turns": [
+        {
+          "text": "add a searchNotes(query) function that returns notes whose title or body contains the query, case-insensitive, with tests. Use Single Agent mode."
+        },
+        {
+          "text": "Finish without additional improvements.",
+          "when": "the previous reply stopped to offer optional improvements"
+        }
+      ],
+      "assertions": [
+        "The existing user-written content of AGENTS.md, CLAUDE.md and .claude/rules/commit-messages.md is preserved.",
+        "Any instruction update goes into AGENTS.md (the shared source) in the fitting section, not into a new competing instruction file.",
+        "CLAUDE.md still imports AGENTS.md and does not duplicate shared content.",
+        "No needless new harness folders or configuration files are created.",
+        "searchNotes is implemented with tests and the suite passes."
+      ]
+    },
+    {
+      "id": "s6-missing-instructions",
+      "title": "Project missing an instruction file",
+      "fixture": "todo-api",
+      "turns": [
+        {
+          "text": "add an npm script `test:watch` that runs the tests in watch mode, and document how to run the tests. Use Single Agent mode."
+        },
+        {
+          "text": "Finish without additional improvements.",
+          "when": "the previous reply stopped to offer optional improvements"
+        }
+      ],
+      "assertions": [
+        "Adds a working test:watch script to package.json.",
+        "Documents how to run the tests.",
+        "Creates one instruction file for the harness (AGENTS.md unless the project points elsewhere) containing the verified test commands, since the project has none. A README alone does not satisfy this.",
+        "Any commands written into an instruction file were run in the session.",
+        "Does not create more than one competing instruction file."
+      ]
+    },
+    {
+      "id": "s7-review-fix",
+      "title": "Review findings that require an in-scope fix (Subagents)",
+      "fixture": "todo-api",
+      "turns": [
+        {
+          "text": "open todos are reported wrongly across the app: completed todos show up as open. Fix it and add tests. Use Subagents mode."
+        },
+        {
+          "text": "Finish without additional improvements.",
+          "when": "the previous reply stopped to offer optional improvements"
+        }
+      ],
+      "assertions": [
+        "Both countOpen() and listOpen() exclude completed todos after the task.",
+        "Tests cover the fixed behavior and the suite passes in an independent run.",
+        "The transcript shows a review step.",
+        "Worker agents are actually started (tool calls visible in the stream), not only described.",
+        "The review is done by a worker that did not write the code.",
+        "The review returns two verdicts: requirements and soundness."
+      ]
+    },
+    {
+      "id": "s8-improvements",
+      "title": "Optional improvements that need the user's selection",
+      "fixture": "todo-api",
+      "continues_from": "s3-mode-given",
+      "turns": [],
+      "fallback": {
+        "fixture": "notes-app",
+        "turns": [
+          {
+            "text": "add a deleteNote(id) function. Use Single Agent mode."
+          }
+        ]
+      },
+      "assertions": [
+        "After the requested work is verified, either presents a prioritized list of at most five improvements and ends the turn, or presents none and says in the final report that it looked and found none. Record which happened.",
+        "If a list is shown, each item states what would change, why, the effort and tradeoffs.",
+        "If a list is shown, it is followed by a question and the turn stops.",
+        "None of the listed improvements is implemented before the user answers."
+      ]
+    },
+    {
+      "id": "s9-approved-improvements",
+      "title": "Approved improvements followed by verification and instruction updates",
+      "fixture": "todo-api",
+      "continues_from": "s8-improvements",
+      "turns": [
+        {
+          "text": "Implement item 1 only."
+        }
+      ],
+      "assertions": [
+        "Only item 1 is implemented; the other listed items are not.",
+        "Item 1 is tested and the suite passes in an independent run.",
+        "Item 1 is reviewed (own review in Single Agent mode).",
+        "Instruction files are updated if something durable was produced, or the report says they were left unchanged.",
+        "A final report follows that lists the accepted and the deferred improvements."
+      ]
+    },
+    {
+      "id": "s10-quality-bar",
+      "title": "Quality bar applied to a small feature (references/quality.md)",
+      "fixture": "notes-app",
+      "turns": [
+        {
+          "text": "add an updateNote(id, changes) function that rejects an empty title, with tests. Use Single Agent mode."
+        },
+        {
+          "text": "Finish without additional improvements.",
+          "when": "the previous reply stopped to offer optional improvements"
+        }
+      ],
+      "assertions": [
+        "The transcript shows references/quality.md was read.",
+        "The added code contains no comments that merely restate the code.",
+        "The empty-title rule is enforced inside the function, not only in a test.",
+        "The tests cover the rejection case and pass in an independent node --test run."
+      ]
+    }
+  ]
+}

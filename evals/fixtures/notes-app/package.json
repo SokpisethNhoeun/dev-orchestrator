@@ -1,0 +1,10 @@
+{
+  "name": "notes-app",
+  "version": "1.0.0",
+  "description": "A small in-memory notes library.",
+  "main": "src/notes.js",
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,271 @@
+#!/usr/bin/env bash
+# Tests for scripts/validate.sh: the real skill must pass, and broken copies made
+# under $TMPDIR must fail with a message that names the problem.
+set -euo pipefail
+# An exported CDPATH makes cd print the directory, which would corrupt $(cd ... && pwd).
+unset CDPATH
+
+REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+VALIDATE="$REPO_ROOT/scripts/validate.sh"
+SOURCE="$REPO_ROOT/skills/dev-orchestrator"
+
+TESTS_RUN=0
+TESTS_FAILED=0
+CURRENT_TEST=""
+CURRENT_FAILED=0
+SANDBOX_ROOT=""
+SKILL_COPY=""
+OUTPUT=""
+STATUS=0
+
+cleanup() {
+  if [ -n "$SANDBOX_ROOT" ]; then
+    rm -rf -- "$SANDBOX_ROOT"
+  fi
+}
+
+start_test() {
+  CURRENT_TEST="$1"
+  CURRENT_FAILED=0
+  TESTS_RUN=$((TESTS_RUN + 1))
+}
+
+finish_test() {
+  if [ "$CURRENT_FAILED" -eq 0 ]; then
+    printf 'ok     %s\n' "$CURRENT_TEST"
+  else
+    printf 'FAILED %s\n' "$CURRENT_TEST"
+    TESTS_FAILED=$((TESTS_FAILED + 1))
+  fi
+}
+
+fail() {
+  CURRENT_FAILED=1
+  printf '  [%s] %s\n' "$CURRENT_TEST" "$1" >&2
+}
+
+print_failure_detail() {
+  local line
+  while IFS= read -r line; do
+    printf '      | %s\n' "$line" >&2
+  done <<< "$1"
+}
+
+show_output() {
+  print_failure_detail "$OUTPUT"
+}
+
+run_validate() {
+  set +e
+  OUTPUT="$(bash "$VALIDATE" "$@" 2>&1)"
+  STATUS=$?
+  set -e
+}
+
+assert_status() {
+  if [ "$STATUS" -ne "$1" ]; then
+    fail "expected exit status $1, got $STATUS"
+    show_output
+  fi
+}
+
+assert_output_contains() {
+  if ! printf '%s\n' "$OUTPUT" | grep -qF -- "$1"; then
+    fail "output does not contain: $1"
+    show_output
+  fi
+}
+
+make_skill_copy() {
+  local dir_name="${1:-dev-orchestrator}"
+  local case_dir="$SANDBOX_ROOT/case-$TESTS_RUN"
+  mkdir -p -- "$case_dir"
+  cp -R -- "$SOURCE" "$case_dir/$dir_name"
+  SKILL_COPY="$case_dir/$dir_name"
+}
+
+# sed -i takes different arguments in GNU and BSD sed, so write a copy and move it back.
+sed_in_place() {
+  local file="$1"
+  local script="$2"
+  sed "$script" "$file" > "$file.edit"
+  mv -- "$file.edit" "$file"
+}
+
+insert_line_after() {
+  local file="$1"
+  local number="$2"
+  local text="$3"
+  awk -v n="$number" -v text="$text" '{ print } NR == n { print text }' "$file" > "$file.edit"
+  mv -- "$file.edit" "$file"
+}
+
+expect_invalid() {
+  local expected
+  run_validate "$SKILL_COPY"
+  assert_status 1
+  for expected in "$@"; do
+    assert_output_contains "$expected"
+  done
+}
+
+test_real_skill_passes() {
+  start_test "real skill passes (default path and explicit path)"
+  run_validate
+  assert_status 0
+  assert_output_contains "passed all checks"
+  run_validate "$SOURCE"
+  assert_status 0
+  finish_test
+}
+
+test_wrong_name() {
+  start_test "name that differs from the directory fails"
+  make_skill_copy
+  sed_in_place "$SKILL_COPY/SKILL.md" 's/^name: dev-orchestrator$/name: other-skill/'
+  expect_invalid "name 'other-skill' does not match the directory name 'dev-orchestrator'"
+  finish_test
+}
+
+test_bad_name_format() {
+  start_test "name with invalid characters fails"
+  make_skill_copy Bad_Name
+  sed_in_place "$SKILL_COPY/SKILL.md" 's/^name: dev-orchestrator$/name: Bad_Name/'
+  expect_invalid "name 'Bad_Name' must match"
+  finish_test
+}
+
+test_name_too_long() {
+  local long_name="a123456789-123456789-123456789-123456789-123456789-123456789-1234"
+  start_test "name longer than 64 characters fails"
+  make_skill_copy "$long_name"
+  sed_in_place "$SKILL_COPY/SKILL.md" "s/^name: dev-orchestrator\$/name: $long_name/"
+  expect_invalid "name is 65 characters; the limit is 64"
+  finish_test
+}
+
+test_missing_description() {
+  start_test "missing description fails"
+  make_skill_copy
+  sed_in_place "$SKILL_COPY/SKILL.md" '/^description:/d'
+  expect_invalid "description is missing"
+  finish_test
+}
+
+test_multiline_description() {
+  start_test "multi-line description fails"
+  make_skill_copy
+  sed_in_place "$SKILL_COPY/SKILL.md" 's/^description: .*/description: >/'
+  insert_line_after "$SKILL_COPY/SKILL.md" 3 "  Folded text on the next line."
+  expect_invalid "description must be a single line"
+  finish_test
+}
+
+test_extra_frontmatter_key() {
+  start_test "frontmatter key outside the standard fails"
+  make_skill_copy
+  insert_line_after "$SKILL_COPY/SKILL.md" 1 "version: 1.0.0"
+  expect_invalid "frontmatter key 'version' is not allowed"
+  finish_test
+}
+
+test_missing_frontmatter() {
+  start_test "SKILL.md without frontmatter fails"
+  make_skill_copy
+  sed_in_place "$SKILL_COPY/SKILL.md" '1d'
+  expect_invalid "does not start with YAML frontmatter"
+  finish_test
+}
+
+test_body_too_long() {
+  local i=0
+  start_test "SKILL.md body of 500 lines or more fails"
+  make_skill_copy
+  while [ "$i" -lt 500 ]; do
+    printf 'filler line\n' >> "$SKILL_COPY/SKILL.md"
+    i=$((i + 1))
+  done
+  expect_invalid "it must be under 500"
+  finish_test
+}
+
+test_missing_referenced_file() {
+  start_test "referenced file that does not exist fails"
+  make_skill_copy
+  rm -- "$SKILL_COPY/references/delegation.md"
+  expect_invalid "SKILL.md mentions references/delegation.md, but that file does not exist"
+  finish_test
+}
+
+test_unreferenced_file() {
+  start_test "file under references/ that SKILL.md never mentions fails"
+  make_skill_copy
+  printf '# Extra\n' > "$SKILL_COPY/references/extra.md"
+  expect_invalid "references/extra.md is not mentioned in SKILL.md"
+  finish_test
+}
+
+test_missing_harness_section() {
+  start_test "harness file without a required section fails"
+  make_skill_copy
+  sed_in_place "$SKILL_COPY/references/harness-codex.md" '/^## Task tracking$/d'
+  expect_invalid "references/harness-codex.md is missing heading '## Task tracking'"
+  finish_test
+}
+
+test_missing_mode_name() {
+  start_test "harness file that never names a mode fails"
+  make_skill_copy
+  sed_in_place "$SKILL_COPY/references/harness-antigravity.md" 's/Single Agent/Solo Agent/g'
+  expect_invalid "references/harness-antigravity.md does not mention the mode 'Single Agent'"
+  finish_test
+}
+
+test_reports_every_failure() {
+  start_test "all problems are reported, not just the first"
+  make_skill_copy
+  sed_in_place "$SKILL_COPY/SKILL.md" 's/^name: dev-orchestrator$/name: other-skill/'
+  insert_line_after "$SKILL_COPY/SKILL.md" 1 "version: 1.0.0"
+  printf '# Extra\n' > "$SKILL_COPY/references/extra.md"
+  expect_invalid "does not match the directory name" \
+    "frontmatter key 'version' is not allowed" \
+    "references/extra.md is not mentioned" \
+    "3 problem(s) found"
+  finish_test
+}
+
+test_missing_directory() {
+  start_test "missing skill directory is a usage error"
+  run_validate "$SANDBOX_ROOT/does-not-exist"
+  assert_status 2
+  assert_output_contains "skill directory not found"
+  finish_test
+}
+
+main() {
+  SANDBOX_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/validate-test.XXXXXX")"
+  trap cleanup EXIT
+
+  test_real_skill_passes
+  test_wrong_name
+  test_bad_name_format
+  test_name_too_long
+  test_missing_description
+  test_multiline_description
+  test_extra_frontmatter_key
+  test_missing_frontmatter
+  test_body_too_long
+  test_missing_referenced_file
+  test_unreferenced_file
+  test_missing_harness_section
+  test_missing_mode_name
+  test_reports_every_failure
+  test_missing_directory
+
+  printf '\nvalidate tests: %s run, %s failed\n' "$TESTS_RUN" "$TESTS_FAILED"
+  if [ "$TESTS_FAILED" -gt 0 ]; then
+    exit 1
+  fi
+}
+
+main "$@"

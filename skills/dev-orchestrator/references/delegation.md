@@ -1,0 +1,122 @@
+# Delegating work
+
+Read this when the user selected Agent Team or Subagents. It covers what to hand a worker, what to require back, and how to keep parallel work from colliding. The harness reference file says which tool actually starts a worker.
+
+## Contents
+
+- The worker brief
+- What a worker returns
+- Role briefs
+- The review loop
+- File ownership
+- Decisions and questions
+- Failures, changes and cancellation
+
+## The worker brief
+
+A worker starts with nothing but your brief. It has not seen the conversation, the user's answers, the files you read or the plan. Write each brief so a capable engineer with no context could do the assignment well, and fill in every field. Use "none" when a field does not apply, so the worker knows it was considered.
+
+```
+Objective:
+  The result you want and what it is for.
+Relevant context:
+  What the project is, what you already found, and where to look
+  (paths, not pasted files).
+Confirmed requirements:
+  Decisions the user made that bind this assignment, in their words
+  where wording matters.
+Owned files or areas:
+  What this worker may change. Everything else is read-only for it.
+Read-only or editing permission:
+  State one. Investigators and reviewers are read-only.
+Dependencies:
+  What must exist first, and who else is working on what.
+Constraints:
+  Project conventions, things not to touch, actions that need
+  confirmation, limits on scope, and the items from
+  references/quality.md that apply to this assignment.
+Completion criteria:
+  What observable state means done, including the checks to run.
+Required return format:
+  See below.
+```
+
+A brief describes one assignment. Point to files by path and state the decisions that bind this assignment; do not paste the conversation, the whole plan or file contents into it. Pasted history stays in both contexts for the rest of the task and buries the assignment under material the worker does not need.
+
+Say what is difficult about the assignment when you know. If there is an obvious approach that is wrong for this project, name it and say why, so the worker does not solve an easier problem and report success.
+
+When the user answers a question after workers have started, send the decision to every worker it affects.
+
+## What a worker returns
+
+Require this shape so that results can be compared and integrated:
+
+```
+Changes or findings:
+  What was actually done or learned.
+Locations:
+  File paths with line numbers, or sources for findings.
+Checks performed:
+  Each command or check and its real outcome: passed, failed,
+  skipped, or could not run.
+Verified versus assumed:
+  Which statements were confirmed directly and which are inferences.
+Unresolved:
+  Open issues, and decisions that need the coordinator or the user.
+```
+
+Ask for a short report: locations and outcomes, not pasted file contents. The detail lives in the files and the diff, where you will read it anyway.
+
+Treat a returned report as evidence to inspect, not as a result to forward. Open the changed files, rerun the important checks yourself, and verify more closely where the stakes are higher. A worker can report success on something it did not finish.
+
+## Role briefs
+
+These are starting points for the Objective and Constraints fields. A role is a way to shape an assignment. It becomes an agent only when the harness actually starts one for it.
+
+**Investigator** (read-only). Map how the relevant code works, where the change belongs, and what could break. Returns file locations, the existing conventions to follow, risks, and open questions. Changes nothing.
+
+**Implementer** (edits its owned area). Builds one work item to the confirmed requirements using the project's existing patterns. Stays inside its owned files, adds no unrelated changes, runs the checks named in its completion criteria, and reports anything it had to leave unfinished.
+
+**Tester** (edits test files it owns, or read-only). Exercises the behavior the user asked for, including the edge cases that matter, and runs the project's existing suites for regressions. Writes tests that would fail if the behavior broke, not tests that restate the implementation. Reports real command output.
+
+**Reviewer** (read-only). Compares the change with the original requirements and the existing behavior. Returns two verdicts, each pass or fail with its findings:
+
+- Requirements: everything that was asked is present and works, and nothing unrequested was added.
+- Soundness: no defects, security or permission problems, broken conventions, or untested risky behavior, and no gap against the applicable parts of `references/quality.md`.
+
+Each finding has a location, a concrete failure scenario, and a rating of must-fix or optional. Give a reviewer the requirements and the diff, not your own conclusion about the change, so its reading is independent.
+
+## The review loop
+
+The reviewer is never the worker that wrote the code under review. An implementer's own check of its work is useful, and it does not replace the review.
+
+1. After an implementer finishes a work item and you have looked at the result, send it to a reviewer with the requirements for that item and the location of the change.
+2. A must-fix finding goes back to the implementer, or to you if the fix is small. After the fix, rerun the affected checks and have the reviewer look again at what changed.
+3. Optional findings do not block the item. Keep them as candidates for the improvements stage.
+4. An item is done when both verdicts pass and its checks pass.
+5. If an item still fails after three fix rounds, stop the loop and take the open findings to the user with what was tried.
+
+When the task had several work items, finish with one review of the combined change. Items that pass separately can still conflict once integrated.
+
+Scale this to the task. One small item needs one reviewer and one pass, not a reviewer per file.
+
+## File ownership
+
+Each shared file has one active writer at a time.
+
+- Split work along file or module boundaries where possible.
+- When two items need the same file, run them one after the other, or give the file to one worker and have the other send it the needed change.
+- Isolated workspaces (separate worktrees or branches) allow parallel edits to the same file only when one named owner is responsible for integrating them. Otherwise serialize.
+- You own integration. Read the combined diff before verifying.
+
+## Decisions and questions
+
+Workers do not ask the user product questions. They return the question to you with what they found; you combine overlapping questions and ask the user once. A worker that hits an unresolved product decision stops the part that depends on it and finishes the rest.
+
+## Failures, changes and cancellation
+
+- Keep a current picture of which assignments are running, blocked, failed and done.
+- When an assignment fails, read what happened before retrying. Retrying an unchanged brief usually fails the same way.
+- When requirements change, tell the affected workers or stop them. Do not let a worker finish against a requirement that no longer holds.
+- When the user cancels, stop the workers, then report what was completed and what was left partly changed.
+- In Agent Team mode, keep the shared task state accurate, since teammates act on it.
