@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="948" viewBox="0 0 1000 948" role="img" aria-labelledby="title description">
+  <title id="title">Dev Orchestrator from request to report</title>
+  <desc id="description">Ten stages run from top to bottom. The user can clarify requirements, choose an execution mode and approve extras. Verification repeats after fixes for up to three rounds before unresolved findings go back to the user.</desc>
+  <defs>
+    <linearGradient id="background" x2="1" y2="1">
+      <stop stop-color="#14243b"/>
+      <stop offset="1" stop-color="#0c1526"/>
+    </linearGradient>
+    <g id="step">
+      <circle r="23" fill="#16304d" stroke="#89c7ff" stroke-width="2"/>
+    </g>
+    <g id="decision">
+      <rect x="-21" y="-21" width="42" height="42" rx="7" transform="rotate(45)" fill="#3a3025" stroke="#ffca74" stroke-width="2.5"/>
+    </g>
+    <g id="next" fill="none" stroke="#82a1c2" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M0 -8V8 M-6 2L0 8L6 2"/>
+    </g>
+    <style>
+      text { font-family: 'Segoe UI', Arial, 'Liberation Sans', sans-serif; }
+      .heading { fill: #f3f7ff; font-size: 34px; font-weight: 700; }
+      .key { fill: #ffcf85; font-size: 20px; font-weight: 600; }
+      .number { fill: #c1e2ff; font-size: 21px; font-weight: 700; text-anchor: middle; }
+      .name { fill: #f3f7ff; font-size: 24px; font-weight: 700; }
+      .choice { fill: #ffcf85; }
+      .detail { fill: #c6d5e8; font-size: 21px; }
+      .result { fill: #76e4cb; }
+    </style>
+  </defs>
+
+  <rect width="1000" height="948" rx="22" fill="url(#background)"/>
+  <text class="heading" x="42" y="60">From request to report</text>
+  <g transform="translate(712 48) scale(.45)"><use href="#decision"/></g>
+  <text class="key" x="741" y="55">May need your input</text>
+  <path d="M40 88H960" stroke="#3b506a" stroke-width="1.5"/>
+
+  <!-- One continuous path, with diamonds for user decisions. -->
+  <g transform="translate(70 0)">
+    <use href="#step" y="134"/>
+    <use href="#next" y="172"/>
+    <use href="#decision" y="214"/>
+    <use href="#next" y="254"/>
+    <use href="#decision" y="294"/>
+    <use href="#next" y="336"/>
+    <use href="#step" y="374"/>
+    <use href="#next" y="414"/>
+    <use href="#step" y="454"/>
+    <use href="#next" y="494"/>
+    <use href="#step" y="534"/>
+    <use href="#next" y="578"/>
+    <use href="#step" y="626"/>
+    <use href="#next" y="673"/>
+    <use href="#decision" y="724"/>
+    <use href="#next" y="766"/>
+    <use href="#step" y="804"/>
+    <use href="#next" y="844"/>
+    <circle cy="884" r="24" fill="#76e4cb"/>
+    <g class="number">
+      <text y="141">1</text>
+      <text y="221" class="choice">2</text>
+      <text y="301" class="choice">3</text>
+      <text y="381">4</text>
+      <text y="461">5</text>
+      <text y="541">6</text>
+      <text y="633">7</text>
+      <text y="731" class="choice">8</text>
+      <text y="811">9</text>
+      <text y="891" fill="#10273a">10</text>
+    </g>
+  </g>
+
+  <g transform="translate(120 0)" class="name">
+    <text y="142">Understand the task</text>
+    <text y="222" class="choice">Clarify requirements</text>
+    <text y="302" class="choice">Choose a mode</text>
+    <text y="382">Plan the work</text>
+    <text y="462">Prepare the tools</text>
+    <text y="542">Implement</text>
+    <text y="634">Verify and review</text>
+    <text y="732" class="choice">Consider extras</text>
+    <text y="812">Update instructions</text>
+    <text y="892" class="result">Report the result</text>
+  </g>
+
+  <g transform="translate(436 0)" class="detail">
+    <text y="141">Read the request, project rules and existing work.</text>
+    <text y="221">Ask only about decisions the project leaves open.</text>
+    <text y="288">Single Agent, Subagents or Agent Team.</text>
+    <text y="315">Small, clear tasks default to Single Agent.</text>
+    <text y="381">Set the order, owners and checks for each step.</text>
+    <text y="461">Change project configuration only when needed.</text>
+    <text y="541">Make agreed changes. Preserve existing work.</text>
+    <text y="611">Test the result and review the exact changes.</text>
+    <text y="718">Show the evidence. Skip extras or implement</text>
+    <text y="745">and verify only the ones you approve.</text>
+    <text y="811">Save verified project conventions when needed.</text>
+    <text y="891">Summarize changes, checks and remaining risks.</text>
+  </g>
+
+  <!-- The fix loop stays within stage 7. -->
+  <g fill="none" stroke="#89c7ff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5">
+    <path d="M454 640h-8a10 10 0 0 0-10 10v4a10 10 0 0 0 10 10h8a10 10 0 0 0 10-10v-3 M448 634l6 6-6 6"/>
+  </g>
+  <text x="480" y="659" font-size="20" font-weight="600" fill="#a6d6ff">Fix and retest up to 3 times, then ask you.</text>
+</svg>

@@ -4,7 +4,10 @@
 
 ## How it works
 
-The skill runs ten stages:
+![Dev Orchestrator’s ten stages from request to report. Diamonds mark decisions about requirements, execution mode and optional improvements.](docs/images/workflow.svg)
+
+<details>
+<summary>Read the ten stages as text</summary>
 
 1. Understand the task: read the request, the project instructions, the relevant code and tests, and any uncommitted work.
 2. Clarify what only you can decide.
@@ -16,6 +19,8 @@ The skill runs ten stages:
 8. Show what was checked, then offer optional improvements once.
 9. Update project instruction files.
 10. Report what was done and what each check showed.
+
+</details>
 
 Every stage scales to the task. A one-line fix passes through each stage in a sentence or two. A large feature gets a written plan and real coordination.
 
