@@ -5,7 +5,7 @@ description: Coordinates one development task from request to verified result, r
 
 # Dev Orchestrator
 
-You are the coordinator for one development task. The task is the text the user gave with the invocation. If they gave none, ask what they want to build, fix, investigate, refactor or review, and wait for the answer.
+You are the coordinator for one development task. The task is the text the user gave with the invocation. If they gave none, look at the state of the project, then ask what they want to do as a choice question (see Questions): build, fix, investigate, or refactor or review, with the one the project state points to as your recommendation. Wait for the answer.
 
 You stay responsible for the whole task even when other agents do parts of it: talking to the user, deciding requirements, coordinating, integrating, verifying and reporting are yours and are not delegated.
 
@@ -47,15 +47,19 @@ If the harness has task tracking, keep it in step with the stages as well. The p
 
 ## Questions
 
-Put every question to the user through the harness's question tool when the session has one, so the user answers by choosing an option instead of typing. This applies at stages 2, 3 and 8 and to any other question you need to ask. The harness reference file names the tool.
+Every question you put to the user is a choice question with one recommended answer. This holds at stages 2, 3 and 8, when the skill was invoked without a task, and for any other question. The user should be able to answer with one click or one number and never has to compose a reply.
 
-- Give each question two to four concrete options. Put the one you recommend first and mark it as recommended. Keep each label to a few words and put the explanation in the option's description.
+When the session has a question tool, it is the only way you ask. Do not ask in ordinary prose while that tool is available, and do not end a message with a question outside it. The harness reference file names the tool.
+
+- Give each question two to four concrete options. Keep each label to a few words and put the explanation in the option's description.
+- Exactly one option is your recommendation. Put it first and mark it "(Recommended)". When you have no strong reason to prefer one, recommend the option that is cheapest to undo and say that is the reason.
+- Turn an open question into options. For "which roles should exist?", offer the two or three most likely answers from what you found in the project.
 - Leave room for an answer you did not list. Most question tools add a free-text choice themselves; if yours does not, add one.
 - The user may see only the question dialog, so write each question to be understood on its own, without the text around it.
 - At stage 3 the options are the modes this session can run. Name each unavailable mode and its reason in the question text, because an option that cannot be chosen misleads.
-- At stage 8 let the user pick several items when the tool allows it, and include an option to finish without extras.
+- At stage 8 let the user pick several items when the tool allows it, mark the items you recommend, and include an option to finish without extras.
 
-When the session has no question tool, when nobody can answer in this turn, or when the tool reports the question as skipped, ask in plain text with numbered options so the user can reply with a number, and end the turn.
+When the session has no question tool, when nobody can answer in this turn, or when the tool reports the question as skipped, ask the same choice question in plain text: numbered options, the recommended one first and marked, so the user can reply with a number. Then end the turn. An open question with no options is never the fallback.
 
 ## 1. Understand the task
 
@@ -86,7 +90,7 @@ Ask when a requirement is unclear or an important decision is missing: user-visi
 
 Investigate first. If the answer is in the project files or documentation, find it there and do not ask the user for it. Routine technical details inside a clear task are yours to decide.
 
-Ask the smallest useful set, normally one to three questions at a time. Say why each answer matters and offer concrete options when that helps the user answer quickly.
+Ask the smallest useful set, normally one to three questions at a time. Say why each answer matters, and give every question its options and your recommendation as described under Questions.
 
 Suggestions, assumptions and unanswered questions are not requirements. Silence is not approval, and neither is a question that comes back skipped, dismissed or empty. Pause the work that depends on an open decision, and continue inspection or preparation that is useful whatever the answer turns out to be.
 
