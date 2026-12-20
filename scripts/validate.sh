@@ -329,6 +329,42 @@ check_harness_files() {
   done
 }
 
+# SKILL.md sends every task that is not small to references/full-process.md. While
+# either the file or its mention exists, the two checks above tie them together, so
+# only losing both needs a check here. The file must not send the agent on to
+# another reference file: SKILL.md names each one and says when to read it, and a
+# chain of reads is easy to cut short. A path under references/ or the bare name
+# of an existing reference file both count.
+check_full_process() {
+  local relative="references/full-process.md"
+  local file="$SKILL_DIR/$relative"
+  local match line name base
+
+  if [ ! -f "$SKILL_FILE" ]; then
+    return
+  fi
+  if [ ! -f "$file" ]; then
+    if ! grep -qF "$relative" "$SKILL_FILE"; then
+      fail "$relative is missing and SKILL.md does not mention it; every task that is not small reads it"
+    fi
+    return
+  fi
+  while IFS= read -r match; do
+    if [ -z "$match" ]; then
+      continue
+    fi
+    line="${match%%:*}"
+    name="${match#*:}"
+    base="${name#references/}"
+    if [ "$base" = "full-process.md" ]; then
+      continue
+    fi
+    if [ "$name" != "$base" ] || [ -f "$SKILL_DIR/references/$base" ]; then
+      fail "$relative line $line names $name; only SKILL.md may send the agent to a reference file"
+    fi
+  done <<< "$({ grep -noE '(references/[A-Za-z0-9._/-]+|[A-Za-z0-9._-]+)\.md' "$file" || true; })"
+}
+
 check_mode_names() {
   local file
   local mode
@@ -351,6 +387,7 @@ main() {
   check_mentioned_references_exist
   check_references_are_mentioned
   check_harness_files
+  check_full_process
   check_mode_names
 
   if [ "$FAILURES" -gt 0 ]; then

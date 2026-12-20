@@ -116,6 +116,11 @@ insert_before_line() {
   mv -- "$file.edit" "$file"
 }
 
+# awk counts a final line that has no trailing newline; wc -l does not.
+line_count() {
+  awk 'END { print NR }' "$1"
+}
+
 expect_invalid() {
   local expected
   run_validate "$SKILL_COPY"
@@ -351,6 +356,39 @@ test_missing_mode_name() {
   finish_test
 }
 
+test_full_process() {
+  local file
+  start_test "full process that names a reference path fails"
+  make_skill_copy
+  file="$SKILL_COPY/references/full-process.md"
+  printf '\nRead references/delegation.md before dispatch.\n' >> "$file"
+  expect_invalid "references/full-process.md line $(line_count "$file") names references/delegation.md"
+  finish_test
+
+  start_test "full process that names a reference file without its folder fails"
+  make_skill_copy
+  file="$SKILL_COPY/references/full-process.md"
+  printf '\nApply quality.md during review.\n' >> "$file"
+  expect_invalid "references/full-process.md line $(line_count "$file") names quality.md"
+  finish_test
+
+  start_test "full process may name SKILL.md and itself"
+  make_skill_copy
+  printf '\nSKILL.md sends small tasks past references/full-process.md.\n' \
+    >> "$SKILL_COPY/references/full-process.md"
+  run_validate "$SKILL_COPY"
+  assert_status 0
+  finish_test
+
+  start_test "full process removed together with its mention fails"
+  make_skill_copy
+  rm -- "$SKILL_COPY/references/full-process.md"
+  sed_in_place "$SKILL_COPY/SKILL.md" 's#references/full-process\.md#the full process#g'
+  expect_invalid "references/full-process.md is missing and SKILL.md does not mention it" \
+    "1 problem(s) found"
+  finish_test
+}
+
 test_reports_every_failure() {
   start_test "all problems are reported, not just the first"
   make_skill_copy
@@ -367,7 +405,7 @@ test_reports_every_failure() {
 test_question_examples() {
   start_test "mode and improvement examples number the recommended choice first"
   local file
-  for file in "$SOURCE/SKILL.md" "$SOURCE/references/harness-codex.md"; do
+  for file in "$SOURCE/references/full-process.md" "$SOURCE/references/harness-codex.md"; do
     if ! awk '
       /^> [0-9]+[.] / {
         count++
@@ -435,6 +473,7 @@ main() {
   test_setup_headings
   test_harness_keeps_setup_section
   test_missing_mode_name
+  test_full_process
   test_reports_every_failure
   test_missing_directory
 

@@ -15,9 +15,10 @@ This repository ships one portable Agent Skill, `dev-orchestrator`, for Claude C
 
 ## Layout
 
-- `skills/dev-orchestrator/SKILL.md` is the portable core. It names no harness-specific tool.
+- `skills/dev-orchestrator/SKILL.md` is the portable core, enough on its own for a small task. It names no harness-specific tool and is the only file that sends the agent to a reference file.
+- `skills/dev-orchestrator/references/full-process.md` holds what every other task needs: how to ask, the mode choice, and the detail of stages 4 to 10. It names no other reference file.
 - `skills/dev-orchestrator/references/delegation.md` covers worker briefs and the review loop.
-- `skills/dev-orchestrator/references/harness-*.md` and `setup-*.md` hold everything harness-specific, one pair per harness. The harness file (invocation, questions, modes, task tracking) is read on every run; the setup file (configuration paths, instruction files) only before stage 5 creates configuration or stage 9 edits instruction files.
+- `skills/dev-orchestrator/references/harness-*.md` and `setup-*.md` hold everything harness-specific, one pair per harness. The harness file (invocation, questions, modes, task tracking) is read on every task that is not small; the setup file (configuration paths, instruction files) only before stage 5 creates configuration or stage 9 edits instruction files.
 - `scripts/` holds the installer and validator, `tests/` their tests, `evals/` the scenario fixtures, runners and results.
 
 ## Rules for changing the skill
