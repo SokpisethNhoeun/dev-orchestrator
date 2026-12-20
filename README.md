@@ -46,7 +46,9 @@ Standard progress always shows the start, the execution mode before any edit, an
 
 For substantial work, each acceptance criterion gets an identifier, an owner and a verification result. The coordinator checks affected callers, existing failures and recovery options. A one-line permission or data change can still need a high-risk review.
 
-The [reference guides](skills/dev-orchestrator/references/) cover architecture, risk, UI, backend, security, verification, recovery, deployment and handoffs, plus a reference and a setup guide for each harness. The setup guide is read only when the task creates harness configuration or edits instruction files. The coordinator reads the guides relevant to the work. Standard progress looks like this:
+The coordinator sizes the task at stage 1. A small task, such as a local fix with at most its test or read-only work on one area, with nothing left open and low risk, runs on `SKILL.md` and the quality bar. It turns to the full process for the improvement pass when its change accepts input or writes records or it found more than one thing worth offering, and for everything once it turns out to hold an open decision or to reach further than it looked. Every other task also reads [`references/full-process.md`](skills/dev-orchestrator/references/full-process.md) and the reference for its harness before going further. The full process holds how questions are asked, the mode choice, delegation, independent review, the improvement pass and the full report.
+
+The [reference guides](skills/dev-orchestrator/references/) cover the full process, architecture, risk, UI, backend, security, verification, recovery, deployment and handoffs, plus a reference and a setup guide for each harness. The setup guide is read only when the task creates harness configuration or edits instruction files. The coordinator reads the guides relevant to the work. Standard progress looks like this:
 
 ```text
 [■■■□□□□□□□] 3/10 Choose mode: waiting for your choice
@@ -58,11 +60,11 @@ The three routine decisions are below. A blocked operation, unavailable reviewer
 
 - Stage 2: the request leaves a point open that the project files do not settle. The coordinator asks when the point changes behavior you would see, saved data, a public contract, permissions or money. It decides smaller points itself and lists them under “Assumptions” in the report, each with the alternative, so you can overrule them. It does not fill a gap with a detail it has not read or run.
 - Stage 3 resolves the execution mode. A bounded low-risk task defaults to Single Agent. A local bug fix and its regression test count as one task, even if a related defect is discovered. A feature, broad review, elevated risk or clarification prompts for a mode when several are available. The mode question arrives in the same message as the stage 2 questions, so you answer once.
-- The final report of editable work can offer up to five candidates labeled E1–E5, found at stage 8. A separate menu has two to four options, including finishing without extras. With multiple candidates you can give specific IDs. Choosing “custom” alone authorizes no changes. The offer comes after the report and does not hold it back: the requested work is already done and verified, so no reply simply finishes without extras.
+- The final report of editable work can offer up to five candidates labeled E1–E5, found at stage 8. A small task that skips the full improvement pass offers at most the one thing it noticed, as E1 with two answers: apply it or finish without extras. A separate menu has two to four options, including finishing without extras. With multiple candidates you can give specific IDs. Choosing “custom” alone authorizes no changes. The offer comes after the report and does not hold it back: the requested work is already done and verified, so no reply simply finishes without extras.
 
 Each question has one recommended answer, listed first and marked “(Recommended)”. Click an option when the session supports it. The coordinator waits for your selection, except after the closing offer of extras, where the task is already complete. When nobody can answer through a tool, the final reply should include numbered options. Independent questions can appear together, with separate answers such as `A1 B2`, and replying `ok` accepts every recommended answer. Follow-ups wait until the earlier choice makes them relevant.
 
-Before suggesting extras, the coordinator summarizes three checks covering input effects, failure paths and test coverage, and user workflow and scope. It explains what it set aside. Related defects outside the request need your approval. Selecting both an extra and “finish without extras” pauses the work for clarification.
+A task that is not small runs the full improvement pass, and so does a small task whose change accepts input or writes records, or that turned up more than one thing worth offering. Any other small task tries a wrong type, a missing value and a boundary on the code it changed. On a task that is not small, the coordinator summarizes three checks before suggesting extras, covering input effects, failure paths and test coverage, and user workflow and scope. It explains what it set aside. Related defects outside the request need your approval. Selecting both an extra and “finish without extras” pauses the work for clarification.
 
 It answers in the language you write in, and keeps technical terms, commands and code identifiers in English.
 
@@ -247,7 +249,7 @@ Each check is reported as passed, failed, skipped (with the reason) or could not
 
 - **Application code** for the task. It follows your project's patterns and adds no unrelated features, refactors or dependencies. It checks for uncommitted work first and does not revert, reformat or overwrite work it did not make.
 - **Harness configuration** (for example a custom agent file or a rule) only when the chosen workflow will use it. Most tasks need none. It merges into existing files instead of overwriting them, and changes global settings or permissions only with your permission.
-- **Instruction files** (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, rule files) at the end, after verification. It records only verified, durable information such as commands it ran, conventions and constraints. It keeps your own content. If nothing durable came out of the task, it leaves the files unchanged and says so.
+- **Instruction files** (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, rule files) at the end, after verification. It records only verified, durable information such as commands it ran, conventions and constraints. It keeps your own content. If nothing durable came out of the task, it leaves the files unchanged and says so. A small task that added or changed a command or convention future work needs follows the same stage, including in a project with no instruction file yet. Any other small task leaves them alone and says so.
 
 Commit, push, merge and deployment each require authorization. Reports distinguish implementation, tests, review, merge, deployment and live verification.
 
@@ -290,9 +292,10 @@ Claude Code hit its weekly limit before testing the latest revision. Earlier run
 ## Repository layout
 
 ```text
-skills/dev-orchestrator/   The skill: SKILL.md (the workflow) and references/
-                           (quality bar, delegation guide, and a reference and a
-                           setup guide per harness)
+skills/dev-orchestrator/   The skill: SKILL.md (the core workflow, enough for a
+                           small task) and references/ (full process, quality bar,
+                           delegation guide, and a reference and a setup guide
+                           per harness)
 scripts/                   install.sh (installer) and validate.sh (skill checks)
 tests/                     Installer, validator, comparison and runner tests
 evals/                     Scenario evaluations: fixtures, uncommitted-work overlays,
@@ -310,7 +313,7 @@ scripts/validate.sh
 tests/run.sh
 ```
 
-`scripts/validate.sh` checks the skill's frontmatter, body size, file references, and harness and setup file headings. `tests/run.sh` runs the installer, validator, offline comparison, workflow and outcome tests in temporary directories with Node 20 or newer. See [comparing saved runs](evals/README.md#compare-saved-codex-runs) and the [research behind the changes](docs/research/2026-12-19-skill-comparison.md). CI runs both, plus `shellcheck scripts/*.sh tests/*.sh`.
+`scripts/validate.sh` checks the skill's frontmatter, body size, file references, harness and setup file headings, and that `references/full-process.md` names no other reference file. `tests/run.sh` runs the installer, validator, offline comparison, workflow and outcome tests in temporary directories with Node 20 or newer. See [comparing saved runs](evals/README.md#compare-saved-codex-runs) and the [research behind the changes](docs/research/2026-12-19-skill-comparison.md). CI runs both, plus `shellcheck scripts/*.sh tests/*.sh`.
 
 A change to the skill must keep three rules:
 

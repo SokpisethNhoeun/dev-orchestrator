@@ -454,6 +454,17 @@ sed 's#references/setup-codex\.md#the Codex setup guide#g' "$4/SKILL.md" > "$4/S
 EOF
       printf '#!/bin/sh\nexit 0\n' > "$bin/diff"
       ;;
+    "full process check")
+      # The same for the full process, which every task that is not small reads.
+      cat > "$bin/cp" <<'EOF'
+#!/bin/sh
+/bin/cp "$@" || exit 1
+rm "$4/references/full-process.md"
+sed 's#references/full-process\.md#the full process#g' "$4/SKILL.md" > "$4/SKILL.md.edit"
+/bin/mv "$4/SKILL.md.edit" "$4/SKILL.md"
+EOF
+      printf '#!/bin/sh\nexit 0\n' > "$bin/diff"
+      ;;
     publish|restore)
       cat > "$bin/mv" <<'EOF'
 #!/bin/sh
@@ -549,6 +560,7 @@ main() {
   test_failed_upgrade copy
   test_failed_upgrade validation
   test_failed_upgrade "setup check"
+  test_failed_upgrade "full process check"
   test_failed_upgrade publish
   test_failed_upgrade restore
   test_dry_run_changes_nothing

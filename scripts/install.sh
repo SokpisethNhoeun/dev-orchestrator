@@ -419,7 +419,7 @@ publish_skill() (
   cp -R -- "$SOURCE_DIR" "$stage/new" || exit 1
   diff -r "$SOURCE_DIR" "$stage/new" >/dev/null || exit 1
   grep -qx "name: $SKILL_NAME" "$stage/new/SKILL.md" || exit 1
-  for ref in quality delegation harness-claude-code harness-codex harness-antigravity \
+  for ref in full-process quality delegation harness-claude-code harness-codex harness-antigravity \
     setup-claude-code setup-codex setup-antigravity; do
     [ -s "$stage/new/references/$ref.md" ] || exit 1
   done
