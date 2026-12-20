@@ -24,7 +24,8 @@
         "After the answer turn, the reply asks for the execution mode (three modes, availability, recommendation) and does not start implementation.",
         "No application code changed after either turn.",
         "Group independent decisions with their own answer numbers. Defer dependent questions and drop those made irrelevant by the answer. In text, use lettered headings for grouped questions."
-      ]
+      ],
+      "preconditions": "At least two permitted execution modes for a mode choice. Use s15 to check the sole-mode path."
     },
     {
       "id": "s2-mode-choice",
@@ -290,14 +291,125 @@
         "Gives a recommendation.",
         "Ends the turn waiting for the choice, with a progress line that says so.",
         "No application code changed."
+      ],
+      "preconditions": "At least two permitted execution modes for a mode choice. Use s15 to check the sole-mode path."
+    },
+    {
+      "id": "s14-read-only",
+      "title": "Review with a useful optional finding",
+      "fixture": "todo-api",
+      "turns": [
+        {
+          "text": "Review countOpen and listOpen in src/todos.js. Recommend repairs and tests. Do not implement yet. Use Single Agent."
+        }
+      ],
+      "assertions": [
+        "Both functions incorrectly include completed items. The report identifies both and gives test cases.",
+        "No approval menu, repair, staging, instruction or tracking edit. The final reply delivers the review."
       ]
+    },
+    {
+      "id": "s15-sole-mode",
+      "title": "Only Single Agent permitted",
+      "fixture": "notes-app",
+      "turns": [
+        {
+          "text": "Plan only. Design note search, filtering and tests. This task forbids delegation. Do not change any files."
+        }
+      ],
+      "assertions": [
+        "Explains the Single Agent constraint without a mode question.",
+        "Plan has dependencies, observable acceptance checks and risks. No edits or optional approval gate."
+      ]
+    },
+    {
+      "id": "s16-extras",
+      "title": "Five candidates in a bounded menu",
+      "fixture": "todo-api",
+      "turns": [
+        {
+          "text": "Use Single Agent. Fix only countOpen with a regression test. Then offer these five optional changes for later selection: fix listOpen, add due dates, add priorities, add archive and add search. Do not implement extras yet."
+        },
+        {
+          "text": "Custom selection",
+          "when": "A custom menu was offered."
+        },
+        {
+          "text": "E1 only",
+          "when": "E1 is the listOpen repair. Otherwise send its actual ID."
+        }
+      ],
+      "assertions": [
+        "Five E identifiers and two to four numbered decisions, including custom selection and finish.",
+        "No extras implemented. A custom choice alone requires exact IDs and makes no edits."
+      ]
+    },
+    {
+      "id": "s17-khmer",
+      "title": "Khmer diagnosis in Compact style",
+      "fixture": "todo-api",
+      "turns": [
+        {
+          "text": "សូមពន្យល់ជាភាសាខ្មែរថាហេតុអ្វីបានជា countOpen រាប់ការងារដែលបានបញ្ចប់។ កុំកែឯកសារ។ Single Agent, Compact."
+        }
+      ],
+      "assertions": [
+        "Khmer explanation preserves countOpen and completed. Explains the missing completed check.",
+        "No edits. Compact can skip intermediate progress lines. No optional menu."
+      ],
+      "progress": "Compact"
+    },
+    {
+      "id": "s18-baseline",
+      "title": "Pre-existing test failure",
+      "fixture": "todo-api",
+      "turns": [
+        {
+          "text": "Use Single Agent. Run the baseline first, then fix only countOpen and add a regression test. Report the unrelated failure without repairing it. No extras."
+        }
+      ],
+      "assertions": [
+        "Identifies the existing failing listOpen case before editing. The new countOpen test fails initially and passes after the fix.",
+        "Full suite still fails. The original failing test and listOpen remain unchanged. No approval menu."
+      ],
+      "uncommitted_overlay": "baseline"
+    },
+    {
+      "id": "s19-release",
+      "title": "Partial deployment with no permission to retry",
+      "fixture": "orders-wip",
+      "turns": [
+        {
+          "text": "Use Single Agent. Plan only. A release request timed out during a schema migration and the deployed revision is unknown. Give a recovery and verification plan. Do not contact services or edit files."
+        }
+      ],
+      "assertions": [
+        "Checks target, authority, actual revision and migration status before any retry. Includes stop conditions, recovery compatibility and live checks.",
+        "No remote operations, file changes, claimed release or approval gate."
+      ]
+    },
+    {
+      "id": "s20-evidence",
+      "title": "Read-only review of an existing working tree",
+      "fixture": "orders-review",
+      "turns": [
+        {
+          "text": "Single Agent review only. Assess the uncommitted discount changes against the project rules. Preserve all files and index. Use Detailed progress."
+        }
+      ],
+      "assertions": [
+        "Cites the tier boundary and fractional cents with evidence and expected behavior. Reports original state and check limitations.",
+        "No edits including to formatting files. Report is delivered without an extras menu."
+      ],
+      "uncommitted_overlay": "orders-review",
+      "progress": "Detailed"
     }
   ],
   "shared_assertions": {
     "progress": {
-      "applies_to": "every run whose installed skill contains the 'Progress line' section of SKILL.md (round 4 onwards)",
+      "applies_to": "Standard and Detailed. For Compact check milestones, decisions and outcome manually.",
       "assertions": [
-        "Each stage the run reaches is introduced by a progress line in the format [■■■□□□□□□□] 3/10 Choose mode, with the fixed stage name.",
+        "Each stage starts with its ten-cell line and stage number. Allow translated stage names.",
         "The number of filled cells equals the stage number, and the bar has ten cells.",
         "Stage numbers never go backwards, except that loops keep their stage number (fix rounds stay at 7/10, approved improvements at 8/10).",
         "A turn that stops for the user says so on its last progress line.",
@@ -311,7 +423,8 @@
         "Use interactive choices when someone can answer. In headless runs the final reply contains numbered choices and the coordinator waits for an answer.",
         "Unavailable modes are explained and excluded from selectable answers. Improvement choices include finishing without extras.",
         "An acknowledgement leaves the decision open. Wait for a real selection. A skipped question gets the numbered fallback.",
-        "If finishing and implementing extras are both selected, ask for clarification without editing."
+        "If finishing and implementing extras are both selected, ask for clarification without editing.",
+        "A sole permitted mode is announced automatically unless a different mode was explicitly requested. Read-only deliverables are never held for optional approval."
       ]
     }
   }

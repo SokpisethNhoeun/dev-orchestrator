@@ -1,5 +1,6 @@
 # Sourced by the run-*.sh scripts, not run directly. Requires bash, git and node.
 
+unset CDPATH
 EVALS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$EVALS_DIR/.." && pwd)"
 EVALS_JSON="$EVALS_DIR/evals.json"
@@ -23,7 +24,7 @@ new_run_dir() {
   local base="$RAW_ROOT/$1/$2" dir n=1
   dir="$base"
   while [ -e "$dir" ]; do n=$((n + 1)); dir="$base.$n"; done
-  mkdir -p "$dir"
+  mkdir -p "$dir" || die "cannot create run directory: $dir"
   echo "$dir"
 }
 
@@ -61,11 +62,21 @@ save_changes_since_commit() {
   {
     echo "## git status"
     git -C "$proj" status --short --untracked-files=all
-    echo "## git diff"
-    git -C "$proj" --no-pager diff
+    echo "## HEAD"
+    git -C "$proj" rev-parse HEAD
+    echo "## staged"
+    git -C "$proj" --no-pager diff --cached --no-ext-diff --no-textconv --full-index
+    echo "## unstaged"
+    git -C "$proj" --no-pager diff --no-ext-diff --no-textconv --full-index
     echo "## untracked files"
-    git -C "$proj" ls-files --others --exclude-standard | while read -r f; do
-      echo "### $f"; cat "$proj/$f"; echo
+    git -C "$proj" ls-files -z --others --exclude-standard | while IFS= read -r -d '' f; do
+      printf '### %q\n' "$f"
+      if [ -L "$proj/$f" ]; then
+        readlink "$proj/$f"
+      elif [ -f "$proj/$f" ]; then
+        cat "$proj/$f"
+        echo
+      fi
     done
   } > "$out" 2>&1
 }
@@ -78,7 +89,7 @@ unconditional_turns() {
     const turns = fb === "1" ? (s.fallback || {}).turns : s.turns;
     if (!turns || turns.length === 0) { console.error("scenario has no turns of its own (continues_from: " + s.continues_from + ")"); process.exit(2); }
     turns.forEach((t, i) => {
-      if (i > 0 && t.when) console.error("conditional turn " + (i + 1) + " not sent (" + t.when + "): " + t.text);
+      if (t.when) console.error("conditional turn " + (i + 1) + " not sent (" + t.when + "): " + t.text);
       else console.log(t.text);
     });
   ' "$EVALS_JSON" "$1" "$2"
@@ -102,7 +113,7 @@ parse_common_args() {
     shift
   done
   if [ -n "$CONTINUE_DIR" ]; then
-    [ -f "$CONTINUE_DIR/session_id" ] || die "no session_id in $CONTINUE_DIR"
+    [ -s "$CONTINUE_DIR/session_id" ] || die "no session_id in $CONTINUE_DIR"
     [ -n "$CONTINUE_TEXT" ] || die "--continue needs a run dir and the turn text"
   else
     [ -n "$SCENARIO" ] || { usage; exit 2; }
@@ -124,22 +135,36 @@ Raw output goes to \$EVALS_RAW_DIR (default \$TMPDIR/evals-raw).
 EOF
 }
 
+checked_turn() {
+  local handler="$1" proj="$2" run="$3" n="$4" status=0
+  "$handler" "$proj" "$run" "$n" "$5" "$6" < /dev/null || status=$?
+  save_changes_since_commit "$proj" "$run/turn-$n.disk.txt"
+  if [ "$status" -ne 0 ] || [ ! -s "$run/session_id" ] ||
+     ! grep -q '[^[:space:]]' "$run/turn-$n.final.txt"; then
+    printf 'runner status %s\n' "$status" > "$run/turn-$n.failed"
+    printf 'Failed or incomplete turn %s in %s (status %s)\n' "$n" "$run" "$status" >&2
+    return 1
+  fi
+}
+
 # $3 names a function called as: <project> <run-dir> <turn> <prompt> <session-id or empty>.
 # It must write <run-dir>/session_id. Its stdin is /dev/null because the CLIs
 # read stdin, which here carries the list of turns.
 run_scenario() {
-  local harness="$1" prefix="$2" run_turn="$3" proj run n prompt sid
+  umask 077
+  local harness="$1" prefix="$2" run_turn="$3" proj run n prompt sid prompts
   if [ -n "$CONTINUE_DIR" ]; then
     run="$CONTINUE_DIR"; proj="$(cat "$run/project_dir")"; sid="$(cat "$run/session_id")"
     n=$(( $(ls "$run"/turn-*.prompt.txt 2>/dev/null | wc -l) + 1 ))
-    "$run_turn" "$proj" "$run" "$n" "$CONTINUE_TEXT" "$sid" < /dev/null
-    save_changes_since_commit "$proj" "$run/turn-$n.disk.txt"
+    checked_turn "$run_turn" "$proj" "$run" "$n" "$CONTINUE_TEXT" "$sid"
     echo "turn $n done: $run" >&2
     return
   fi
   local name="$SCENARIO" fixture overlay
   [ "$BASELINE" = 1 ] && name="$name-baseline"
   [ "$FALLBACK" = 1 ] && name="$name-fallback"
+  prompts="$(unconditional_turns "$SCENARIO" "$FALLBACK")" || exit 2
+  [ -n "$prompts" ] || die "no unconditional turns, use --continue"
   fixture="$(scenario_fixture "$SCENARIO" "$FALLBACK")" || exit 2
   overlay="$(scenario_value 's.uncommitted_overlay' "$SCENARIO")"
   run="$(new_run_dir "$harness" "$name")"
@@ -149,9 +174,8 @@ run_scenario() {
   while IFS= read -r prompt; do
     n=$((n + 1))
     if [ "$n" = 1 ] && [ "$BASELINE" = 0 ]; then prompt="$prefix $prompt"; fi
-    "$run_turn" "$proj" "$run" "$n" "$prompt" "$sid" < /dev/null
-    sid="$(cat "$run/session_id" 2>/dev/null)"
-    save_changes_since_commit "$proj" "$run/turn-$n.disk.txt"
-  done < <(unconditional_turns "$SCENARIO" "$FALLBACK")
+    checked_turn "$run_turn" "$proj" "$run" "$n" "$prompt" "$sid"
+    sid="$(cat "$run/session_id")"
+  done <<< "$prompts"
   echo "done: $run" >&2
 }

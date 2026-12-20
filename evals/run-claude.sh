@@ -25,14 +25,14 @@ claude_turn() {
   local proj="$1" run="$2" n="$3" prompt="$4" sid="$5"
   local resume=()
   [ -n "$sid" ] && resume=(--resume "$sid")
-  printf '%s\n' "$prompt" > "$run/turn-$n.prompt.txt"
+  printf '%s\n' "$prompt" > "$run/turn-$n.prompt.txt" || return 1
   (
     drop_parent_session_env
-    cd "$proj"
+    cd "$proj" || exit 1
     claude -p "$prompt" "${resume[@]}" --model "$MODEL" \
       --output-format stream-json --verbose --setting-sources project,local \
       --permission-mode acceptEdits --allowedTools "${ALLOWED_TOOLS[@]}"
-  ) > "$run/turn-$n.raw.jsonl" 2> "$run/turn-$n.stderr.txt" || echo "claude exited $?" >&2
+  ) > "$run/turn-$n.raw.jsonl" 2> "$run/turn-$n.stderr.txt" || return $?
   node -e '
     const lines = require("fs").readFileSync(process.argv[1], "utf8").split("\n").filter(Boolean);
     // A run can end with more than one result (for example after a background

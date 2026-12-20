@@ -14,9 +14,11 @@ Read this when the user selected Agent Team or Subagents. It covers what to hand
 
 ## The worker brief
 
-A worker starts with nothing but your brief. It has not seen the conversation, the user's answers, the files you read or the plan. Write each brief so a capable engineer with no context could do the assignment well, and fill in every field. Use "none" when a field does not apply, so the worker knows it was considered.
+Check whether the session passes history to workers. Prefer isolated context for independent review. Avoid inheriting the author's conclusions where supported. If isolation is unavailable, disclose limits on independence. Write each brief so a capable engineer with no context could do the assignment well, and fill in every field. Use "none" when a field does not apply, so the worker knows it was considered.
 
 ```
+Assignment ID, acceptance IDs and scope:
+  Include risk, relevant dependencies and any user restrictions.
 Objective:
   The result you want and what it is for.
 Relevant context:
@@ -79,12 +81,14 @@ These are starting points for the Objective and Constraints fields. A role is a 
 
 **Tester** (edits test files it owns, or read-only). Exercises the behavior the user asked for, including the edge cases that matter, and runs the project's existing suites for regressions. Writes tests that would fail if the behavior broke, not tests that restate the implementation. Reports real command output.
 
-**Reviewer** (read-only). Compares the change with the original requirements and the existing behavior. Returns two verdicts, each pass or fail with its findings:
+Use specialist roles only for distinct risks. A software architect maps boundaries and dependencies. Frontend, backend and database engineers own separate agreed files and interface contracts. A QA engineer covers regressions. Security, UI/UX, performance and documentation reviewers inspect relevant evidence without editing. Combine roles for small tasks while keeping authors separate from independent reviewers.
+
+**Reviewer** (read-only). Compares the change with the original requirements and the existing behavior. Returns two verdicts, each pass, fail or unverified with evidence. Pass allows optional findings. Fail needs a confirmed blocker. Use unverified for missing essential evidence:
 
 - Requirements: everything that was asked is present and works, and nothing unrequested was added.
-- Soundness: no defects, security or permission problems, broken conventions, or untested risky behavior, and no gap against the applicable parts of `references/quality.md`.
+- Soundness: no blocking defect in behavior, safety or the applicable quality checks. Explain residual risk separately.
 
-Each finding has a location, the code that makes it true quoted exactly, a concrete failure scenario, and a rating:
+Each finding has a location, the relevant excerpt with secrets redacted, a concrete failure scenario, and a rating:
 
 - Must-fix: if the change ships as it is, a requirement is unmet, behavior that worked before breaks, data is lost or corrupted, or a security or permission hole is open.
 - Optional: everything else, including any finding whose only claim is that the code could be better.
@@ -102,9 +106,9 @@ Choose a reviewer who did not write the code. Give the reviewer the base revisio
 Have the reviewer identify what they actually read with both verdicts. Match that evidence to the current content before accepting it. A changed file at the same path invalidates the affected review, even when the branch tip did not move. If the snapshot cannot be confirmed, report the limitation and obtain a fresh review instead of claiming a pass.
 
 1. For a review of existing work, send the original change before anyone edits it. For new work, after an implementer finishes a work item and you have looked at the result, send it to a reviewer with the requirements for that item and the location of the change. While the reviewer runs, do not edit the files under review; wait for its report.
-2. Confirm each must-fix against the cited code or missing requirement. A confirmed finding goes back to the implementer, or to you if the fix is small. After the fix, rerun the affected checks and have the reviewer look again at what changed.
+2. For read-only work stop the repair loop here. Otherwise confirm each must-fix against the cited code or missing requirement. A confirmed, authorized in-scope repair goes back to the implementer, or to you if the fix is small. After the fix, rerun the affected checks and have the reviewer look again at what changed.
 3. Optional findings do not block the item. Keep them as candidates for the improvements stage.
-4. An item is done when both verdicts pass and its checks pass.
+4. An editable item is verified when both verdicts pass and required checks pass. Report missing essential evidence as unverified. For read-only work deliver findings, including failures, without repair.
 5. If an item still fails after three fix rounds, stop the loop and take the open findings to the user with what was tried.
 
 When the task had several work items, finish with one review of the combined change. Items that pass separately can still conflict once integrated.
@@ -126,8 +130,8 @@ Workers do not ask the user product questions. They return the question to you w
 
 ## Failures, changes and cancellation
 
-- Keep a current picture of which assignments are running, blocked, failed and done.
-- When an assignment fails, read what happened before retrying. Retrying an unchanged brief usually fails the same way.
-- When requirements change, tell the affected workers or stop them. Do not let a worker finish against a requirement that no longer holds.
-- When the user cancels, stop the workers, then report what was completed and what was left partly changed.
-- In Agent Team mode, keep the shared task state accurate, since teammates act on it.
+- Track ID, owner, allowed paths, dependencies, state, next checkpoint and evidence. Before dispatch check the queue for duplicate work or conflicting ownership. Reserve capacity for review.
+- Set a check-in point appropriate to the job. A wait timeout alone is not failure. Inspect status and ask for progress when overdue. If stalled, stop the worker when supported. Confirm inactivity or isolate its workspace before reassigning. Inspect partial files and verify completed portions. Give the replacement only the unresolved scope.
+- Resolve disagreements by checking requirements, actual code and a discriminating test. Ask the user only about genuine product tradeoffs. Record the decision and notify affected workers.
+- On changed requirements pause affected work and invalidate stale evidence. On cancellation stop dispatch and active workers. Report partial changes and unresolved writers. Keep shared state current in Agent Team mode.
+- Integrate and preserve results before releasing finished sessions where supported. Keep the independent reviewer available for rechecks. Avoid deleting user-owned worktrees or branches.

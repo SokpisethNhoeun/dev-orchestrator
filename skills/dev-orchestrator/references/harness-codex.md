@@ -41,7 +41,7 @@ Check your tool list in this session before presenting the modes in stage 3.
 
 ### Agent Team
 
-Codex has no agent team: no persistent teammates, no shared task list and no team tools. Present Agent Team as unavailable, for example "unavailable here: Codex has no team tools". Do not present subagents, V2 messaging or `/subagents` thread switching as a team. If the user still asks for Agent Team, explain this and ask them to choose Subagents or Single Agent.
+Codex has no agent team: no persistent teammates, no shared task list and no team tools. Present Agent Team as unavailable, for example "unavailable here: Codex has no team tools". Do not present subagents, V2 messaging or `/subagents` thread switching as a team. If the user explicitly requests Agent Team, explain the limit. Offer only available alternatives and include pausing if only Single Agent is available.
 
 ### Subagents
 

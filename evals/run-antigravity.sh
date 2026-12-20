@@ -13,10 +13,10 @@ agy_turn() {
   local proj="$1" run="$2" n="$3" prompt="$4" sid="$5"
   local resume=()
   [ -n "$sid" ] && resume=(--conversation "$sid")
-  printf '%s\n' "$prompt" > "$run/turn-$n.prompt.txt"
+  printf '%s\n' "$prompt" > "$run/turn-$n.prompt.txt" || return 1
   (cd "$proj" && agy "${resume[@]}" --sandbox --mode "$AGY_MODE" --settings "$AGY_SETTINGS" --output-format stream-json \
       --print-timeout 10m -p "$prompt") \
-    > "$run/turn-$n.raw.jsonl" 2> "$run/turn-$n.stderr.txt" || echo "agy exited $?" >&2
+    > "$run/turn-$n.raw.jsonl" 2> "$run/turn-$n.stderr.txt" || return $?
   node -e '
     const fs = require("fs");
     let sid = "", text = "";

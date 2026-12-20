@@ -2,20 +2,21 @@
 
 Read this before implementing (stage 6) and use it again as the checklist for the review (stage 7). It describes what finished work looks like for the code the task touches.
 
-Take only the parts that fit the task. A command-line fix has no loading state, and a backend change has no layout. Where the project's own instructions or conventions say something different, they win.
+Take only the parts that fit the task. A command-line fix has no loading state, and a backend change has no layout. Respect applicable project instructions and conventions within the user’s scope and safety constraints.
 
 ## Code
 
 - Follow the conventions already in the project, and reuse its components, helpers and patterns before writing new ones.
 - Let names carry the meaning: clear function, variable and class names instead of explanation.
 - Write a comment only for something the code cannot say: a non-obvious business rule, an important constraint, or the reason behind a decision. Do not add comments that restate the code. Keep required license headers and tool directives.
+- Remove dead branches, unused imports, unnecessary duplication and debugging residue introduced by the change. Preserve module boundaries and keep unrelated cleanup out of the diff.
 - Add a dependency only when the project and the platform do not already do the job.
 
 ## Complete behavior
 
 - The agreed workflow works from its first step to its last, not only the first screen or the happy call.
 - Every control the change adds or exposes does what its label says. No dead buttons, links, menu items or options.
-- Use mock data, stubs or placeholder behavior only when the user agreed to it, and list each one in the final report so nobody mistakes it for the real thing.
+- Ship mock data, stubs or placeholder behavior only when the user agreed to it, and list each one in the final report so nobody mistakes it for the real thing.
 
 ## Interface
 
@@ -41,10 +42,11 @@ Applies when the task has a user interface.
 ## Verification
 
 - Exercise the main user workflow and the failure cases that matter, not only the path where everything goes right.
+- Cover repaired defects with regression tests where feasible. Isolate test doubles from production and disclose integration gaps.
 - Report only checks that were actually run, with their real results.
 
 ## Using this in review
 
 A gap in code the task wrote or changed is an in-scope defect. Rate it must-fix when it breaks the requested behavior or safety: a control that does nothing, a missing permission check, a leaked secret, lost user input, an unagreed mock. Rate smaller gaps optional.
 
-The same kind of gap in existing code the task did not touch is not part of the task. Keep it as a candidate for the improvements stage.
+Classify by requested outcome. Existing defects that prevent it are in scope. Defer unrelated findings even when they share an edited file. Raise immediate risks promptly.
