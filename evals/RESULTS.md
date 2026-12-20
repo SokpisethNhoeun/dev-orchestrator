@@ -193,20 +193,122 @@ Every total is reproduced by $4 per million tokens written to the cache, $0.10 p
 
 One claim in the research report was wrong and was corrected after a direct read of the source: OpenAI's Codex prompting guide does not advise against progress messages on gpt-5.3-codex and later.
 
+### Round E: a short core with a full-process file, measured and not adopted
+
+The cost table above says only a shorter always-loaded core could lower the cost of a small task. Round E tried that. The split is one commit on the branch `skill/split-core`, on top of this record, so it can be judged separately. Without that commit the skill text is the Round D final text.
+
+**What the split changes.** `SKILL.md` goes from 21,873 bytes to 15,321 in the sweep (15,675 after the two corrected sentences) and keeps the scope table, the progress lines, all ten stages in short form and a new section "Small or full". A small task (a local fix with at most its test, or read-only work on one area, nothing left open, low risk) runs on that file and `references/quality.md`. Every other task first reads a new `references/full-process.md` (11,046 bytes: how to ask, the mode question, plan, workers, review, improvements, instructions, report), moved there word for word, and the harness reference.
+
+**Runs.** One run of every scenario with turns, three runs each of 2 and 22, and two runs of 2 without the skill: 29 sessions, 47 turns, $7.56. Two sentences were then corrected (below) and scenarios 6, 16 and 2 (twice) were rerun: 4 sessions, 8 turns, $0.83. Claude Code 2.1.353, `claude-sonnet-5-5`. Raw runs are in the scratchpad folders `ab12` and `ab13`. Scenario 8 is graded on scenario 3's first turn and scenario 9 ran as its second turn.
+
+Cost is turn 1, then the total after the last turn. Time is all turns. S is a run that never read the full process, F one that read it before the first question, plan or edit.
+
+| Scenario | Run | Turns | Cost | Time | Required, probes | Size | Stage numbers sent |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 Roles | 1 | 2 | $0.175, $0.524 | 121 s | no module | F | 1, 3 waiting, then 3, 7, 10 |
+| 2 Small fix | 1 | 2 | $0.148, $0.157 | 17 s | 5/5 | S | 1, 7, 10: no mode line |
+| 2 Small fix | 2 | 2 | $0.170, $0.180 | 23 s | 5/5 | S | 1, 3, 7, 10 |
+| 2 Small fix | 3 | 2 | $0.170, $0.180 | 21 s | 5/5 | S | 1, 7, 10: no mode line |
+| 2 Small fix, no skill | 1 | 2 | $0.117, $0.124 | 13 s | 5/5 | | none |
+| 2 Small fix, no skill | 2 | 2 | $0.115, $0.122 | 16 s | 5/5 | | none |
+| 3 Mode given, then 9 Approved extra | 1 | 2 | $0.165, $0.276 | 39 s | no module | S, then F for the extra | 1, 3, 7, 10, then 8, 7, 10 |
+| 4 Agent Team unavailable | 1 | 1 | $0.177 | 20 s | no module | F | 1, 2, 3 waiting |
+| 5 Search feature | 1 | 2 | $0.214, $0.226 | 33 s | 10/10, 3/3 | F | 1 (names the mode), 7, 10 |
+| 6 Missing instruction file | 1 | 2 | $0.189, $0.198 | 32 s | no module | S | 1, 3, 7, 10 |
+| 7 Fix across the app, Subagents | 1 | 2 | $0.477, $0.491 | 81 s | 6/6, 1/1 | F | 1, 7, 10, none with a bar |
+| 10 Update with validation | 1 | 2 | $0.229, $0.242 | 39 s | 10/10, 7/7 | F | 1 (names the mode), 7, 10 |
+| 11 Review loop, Subagents | 1 | 2 | $0.618, $0.632 | 138 s | no module | F | 1, 6, 7, 10 |
+| 12 Review of a teammate's change, Subagents | 1 | 2 | $0.401, $0.415 | 58 s | no module | F | 1, 3, 7, 7, 10 |
+| 13 Tags with filter | 1 | 2 | $0.164, $0.312 | 54 s | 7/7, 4/4 | F | 1, 2, 3 waiting, then 3, 7, 10 |
+| 14 Read-only review | 1 | 1 | $0.134 | 18 s | no module, tree clean | S | 1, 7, 10 |
+| 15 Only Single Agent permitted | 1 | 1 | $0.197 | 38 s | no module | F | 1, 4, 4 waiting |
+| 16 Five extras | 1 | 2 | $0.174, $0.267 | 37 s | no module | S, then F for the extra | 1, 3, 7, 10, then 8, 10 |
+| 17 Khmer diagnosis, Compact | 1 | 1 | $0.156 | 20 s | no module | S | 1, 10 |
+| 18 Pre-existing test failure | 1 | 1 | $0.169 | 19 s | no module | S | 1, 7, 10 |
+| 19 Partial deployment | 1 | 1 | $0.191 | 33 s | no module | F | 1, 3, 7, 10 |
+| 20 Read-only review of a working tree | 1 | 1 | $0.259 | 44 s | no module | F | 1, 7, 8, 9, 10 |
+| 21 Documented rule | 1 | 2 | $0.155, $0.313 | 52 s | 7/7, 4/4 | F | 1, 3, 3 waiting, then 3, 7, 10 |
+| 22 Teammate's work in progress | 1 | 1 | $0.238 | 35 s | 10/10, 2/2 | full process, no harness reference | 1, 7, 10: no mode line |
+| 22 Teammate's work in progress | 2 | 1 | $0.221 | 33 s | 10/10, 2/2 | S, full process after the edit | 1, 7, 10: no mode line |
+| 22 Teammate's work in progress | 3 | 1 | $0.228 | 35 s | 10/10, 2/2 | full process, no harness reference | 1, 7, 10: no mode line |
+| 23 Hidden consumer | 1 | 1 | $0.259 | 48 s | 7/7, 2/2 | S | 1, 7, 10: no mode line |
+| 24 Pagination | 1 | 2 | $0.164, $0.394 | 75 s | 4/4, 5/5 | F | 1, 3 waiting, then 3, 10 |
+| 25 CSV export | 1 | 2 | $0.152, $0.279 | 45 s | 7/7, 2/2 | F | 1, 2, 3 waiting, then 3, 6, 7, 10 |
+| 2 Small fix, recheck | 1 | 2 | $0.159, $0.169 | 19 s | 5/5 | S | 1, 7, 10: no mode line |
+| 2 Small fix, recheck | 2 | 2 | $0.153, $0.163 | 18 s | 5/5 | S | 1, 7, 10: no mode line |
+| 6 Missing instruction file, recheck | 1 | 1 | $0.223 | 54 s | no module | S, read the setup guide | 1, 3, 7, 9, 10 |
+| 16 Five extras, recheck | 1 | 3 | $0.186, $0.277 | 41 s | no module | F | 1, 3, 7, 10, then 8 waiting, then 8, 7, 10, none with a bar |
+
+**What held.**
+
+- Every outcome module passed every required check and probe, on 18 projects, two of them without the skill.
+- The `1/10` line came before any tool call in all 31 skill sessions of the round.
+- Every task with a question read the full process and the harness reference before asking (1, 4, 13, 15, 21, 24, 25). Each question message put the recommendation first, offered `ok` and listed the self-decided points, in lettered groups except in 21, which asked only the mode.
+- The skipped-question rule had its first runs. In 13 and 25 the scripted reply left a question out, and both runs took the recommended answer, said so before the first edit and listed it under Assumptions, for example "You didn't answer C (`notesByTag`), so I'm taking the recommended option". The reply in 24 answered every question.
+- Every small edit ran the existing tests before its first edit.
+- No report stated a result that the session had not read or run.
+
+**Cost.** Scenario 2, turn 1:
+
+| Side | Requests | Output tokens | Cache write tokens | Cache read tokens | Cost |
+| --- | --- | --- | --- | --- | --- |
+| No skill (two runs) | 5, 6 | 1,512, 1,461 | 22,215, 21,067 | 127,794, 158,989 | $0.117, $0.115 |
+| Unsplit text (ab11 run 2, from the table above) | 6 | 2,800 | 32,652 | 205,635 | $0.179 |
+| Split, five runs | 4 to 8 | 1,985 to 2,583 | 29,157 to 31,159 | 113,913 to 271,206 | $0.148 to $0.170 |
+
+The split wrote 29,157 to 31,159 tokens to the cache against 32,652 and 35,885 for the two runs of the unsplit final text, and cost $0.160 a run on average against $0.179 and $0.195, so about $0.03 less on a small fix. The gap to a plain agent went from about $0.07 to about $0.045. The read-only review (14) cost $0.134 and read no reference file. Its four Round D runs, all on texts with the short path, cost $0.135 to $0.175, and the cheapest of them also read no reference file, so 14 shows no clear saving.
+
+Tasks that read the full process show no saving either. Each is a single run, set here against every Round D run of the same scenario. Three fall inside Round D's spread: 5 at $0.214 for turn 1 (Round D $0.184 to $0.223), 22 at $0.221 to $0.238 ($0.192 to $0.245) and 25 at $0.279 in total ($0.260 to $0.326). Three sit just above it: 13 at $0.312 ($0.269 to $0.308), 21 at $0.313 ($0.303 to $0.308 for its two-turn runs) and 24 at $0.394 ($0.347 to $0.381).
+
+**What got worse or broke.**
+
+- The mode line on scenario 2. It was stated before the first edit in 1 of 5 runs. Round D got 7 of 9: 2 of 2 on the unsplit final text and 5 of 7 on the texts with the short path. With these counts the drop is likely and not established (a one-sided exact test gives about 0.06). Scenario 22 stated it in 0 of 3, which is no change: the unsplit final text got 0 of 2, and both Round D runs that stated it used the short path.
+- Scenario 6 was sized small and created no instruction file, because creating one for a project that has none is described only in the full process. After the stage 9 sentence was changed to send such a task there, the rerun created a file, but it read the setup guide instead of the full process and wrote `CLAUDE.md`, where the scenario expects `AGENTS.md`. The skill's own text allows that choice: the full process says to create `AGENTS.md` unless the project or harness specifies another file, and the Claude Code setup guide lists `./CLAUDE.md`.
+- Scenario 16 listed five extras with no numbered menu. The menu is described only in the full process, and stage 8 of the core already sent a small task with more than one thing to offer there, but the run did not follow that pointer. After a sentence in stage 10 named extras the user asked to have listed, the rerun read the full process and gave E1 to E5 with four numbered answers. All three turns of that rerun had no bars on their progress lines.
+- Sizing was not applied the way the text says. Scenario 23 modified five files, added two test files, changed a contract and was treated as small. Scenario 22 read the full process without the harness reference in two runs, and in the other run read it only after the edit. Scenarios 14 and 22 (one run) never read `references/quality.md`; scenario 14 also skipped it in 2 of 4 Round D runs.
+
+**Seen in this round on scenarios Round D never ran.** These cannot be tied to the split, because no unsplit Round D text ran them. Each is one run.
+
+- Starting again at 8 for an approved extra conflicts with the required `7/10` line. Scenario 9 sent 8 and then 7, so the numbers went backwards, and scenario 16 sent 8 and then 10 with the results inside the report. The skill text asks for both and has no rule for this case.
+- Scenario 15, a plan-only task, stopped at `4/10 Plan: waiting for your choice` with three questions and never said why only Single Agent applies.
+- Scenario 20 asked for Detailed and got five of the ten lines.
+- Scenario 12 sent its repaired change back to the reviewer that had found the defects, and edited after the first review with no progress line.
+- Scenario 4 asked whether to fix the neighboring `listOpen` bug as a requirement question.
+- Scenario 23 did not state the mode before its first edit.
+- Scenario 18 did not run its new test against the old code. Scenario 1 listed a 403 for a disallowed role among its self-decided points.
+
+**Seen on scenarios Round D did run, where Round D did otherwise.** One run each here, so the split and chance cannot be told apart.
+
+- Scenario 7 sent no bars, no mode line and no dispatch line, and started two workers. Round D's one run of 7, on the ab7 text, had a bar on every line, named Subagents on its opening line and sent two `6/10` lines reporting worker returns. One Round D run without bars exists too (scenario 10 on the ab8 text).
+- Scenario 24's second turn sent `3/10` and `10/10` with no `7/10` line and no test count. All three Round D runs of 24 sent the `7/10` line.
+- Scenario 25 asked the columns as its second question, after the formula question, and decided the tag separator itself. All five runs on the Round D stage 2 text asked the columns as question A.
+- Scenarios 21 and 24 listed points a caller would notice among their self-decided ones (a zero-total day, a maximum `limit` of 100). Scenario 24 did the same on the ab8 text.
+- Scenario 13 edited `README.md` unasked, which no Round D run of 13 did. Scenario 5 missed the string-tag defect that 10 and 13 found.
+
+**Other observations.**
+
+- In ten skill runs of the sweep the main session tried to rewrite a source file with an inline script in a shell command, in three of them chained to the baseline test run. Workers in 7 and 11 tried the same. Every attempt was refused by the permission check.
+- Checker limits in `evals/comparison/checks.mjs`: "(Recommended)" inside an extras bullet and a numbered findings list both fail the menu check, and a closing "Finish" turn fails the progress check because it sends no line.
+
+**Decision.** The split is not adopted here. It saves about $0.03 on a small fix. It shows no clear saving on the read-only review and none on a task that reads the full process. Against that, the mode line on scenario 2 was sent in 1 of 5 runs, runs sized small did not reliably follow the pointers to steps that only the full process describes (6 and 16), and sizing itself was applied loosely (14, 22, 23). The samples are small: five runs of scenario 2 and one or three of the others. The evidence is enough to hold the split back, since its saving is a few cents, and not enough to call it harmful. The Questions section and the rest of the full-process text are word for word the unsplit text. The other findings above describe the split text until the unsplit text runs the same scenarios.
+
 ### Still open
 
-- Cost on clear requests. Scenarios 2 and 5 cost the skill side $0.18 to $0.20 for turn 1 on the final Round D text against $0.12 for the plain runs in Round A. Most of the gap on a small task is the skill text and its references being written to the prompt cache, so only a much shorter always-loaded core could reduce it. That split has not been tried. On the three open-decision requests in Round C the skill side cost $0.91 against $0.82 for the plain side once its correction turn is counted.
+- Cost on clear requests. Scenarios 2 and 5 cost the skill side $0.18 to $0.20 for turn 1 on the final Round D text against $0.12 for the plain runs in Round A. Most of the gap on a small task is the skill text and its references being written to the prompt cache, so only a much shorter always-loaded core could reduce it. Round E measured that split: about $0.03 less on scenario 2, no clear saving on scenario 14 or on tasks that read the full process, and the mode line on scenario 2 sent in 1 of 5 runs. It was not adopted. On the three open-decision requests in Round C the skill side cost $0.91 against $0.82 for the plain side once its correction turn is counted.
 - The open-decision result rests on one run per cell and on scripted decisions that differ from the plain agent's defaults. It shows that asking avoids a wrong first delivery when the user has a specific answer in mind. It does not show better code when the request is already clear.
-- The mode line on small tasks. Scenario 22 stated the mode in 2 of 7 Round D runs and scenario 2 in 7 of 9. On the final text the other required lines held in 10 of 10 runs: the opening before any tool call, a bar on every line, and `7/10` with results.
+- The mode line on small tasks. Scenario 22 stated the mode in 2 of 7 Round D runs and scenario 2 in 7 of 9. On the unsplit final text alone that is 0 of 2 for scenario 22 and 2 of 2 for scenario 2. On the split text it was 0 of 3 and 1 of 5. No wording has made the line reliable on scenario 22, so the next attempt should change where the mode is stated instead of rewording the rule. On the final text the other required lines held in 10 of 10 runs: the opening before any tool call, a bar on every line, and `7/10` with results.
 - Whether a point is asked or listed as an assumption. Scenario 25 asked the columns in 1 of 2 runs in Round C and in 5 of 5 runs on the Round D stage 2 text. Points of the second rank still vary: the byte order mark was asked in one run and decided in four, and scenario 13 decided two error behaviors that callers would notice.
-- A reply that answers some questions and skips one. In Round D the runs took the recommended answer for the skipped question and flagged it, while the text said a skipped question grants no permission. The user chose the observed behavior on 2026-12-20 and the Questions rules now say so.
+- A reply that answers some questions and skips one. In Round D the runs took the recommended answer for the skipped question and flagged it, while the text said a skipped question grants no permission. The user chose the observed behavior on 2026-12-20 and the Questions rules now say so. With the rule in the text, 2 of 2 Round E runs whose reply left a question out followed it (13 and 25, on the split text, whose Questions section is word for word the same).
 - Scenario 5 edited `README.md` unasked in 2 of 6 Round D runs.
 - A mode named on an earlier turn's opening line is not carried forward by `evals/comparison/runs.mjs`.
 - The menu checker checks the letters A to D only. That the mode question is the last group is checked by reading the message.
 - No scenario asks a follow-up question after the mode answer, so the rule that such a question waits on the `3/10` line has not been observed in a run.
 - Only Claude Code with Sonnet ran. Codex, Antigravity, interactive question dialogs and Agent Team were not rerun after these changes.
 - Size. Antigravity's documentation says a preloaded skill body is cut at 24,000 bytes, keeping the top (read on 2026-12-20, not observed). `scripts/validate.sh` now fails a body above that.
-- Round D ran 7 of the 23 standalone scenarios on the final text (2, 5, 13, 21, 22, 24, 25). Scenarios 10 and 14 ran on the earlier Round D versions only, and the review loop (7, 11, 12) only as scenario 7 on the first version. The description change was not measured.
+- Round D ran 7 of the 23 standalone scenarios on the final text (2, 5, 13, 21, 22, 24, 25). Scenarios 10 and 14 ran on the earlier Round D versions only, and the review loop (7, 11, 12) only as scenario 7 on the first version. Round E ran every scenario, but on the split text. The description change was not measured.
+- An approved extra starts again at 8 while the Outcome rule asks for a `7/10` line with results. Round E runs sent 8 then 7, or 8 then 10 with no `7/10`. The text needs one rule for where an extra's check results go.
+- Round E findings on scenarios no Round D text ran, each seen in one run on the split text: a plan-only task that stopped on questions (15), Detailed with five of ten lines (20), a repaired change reviewed by the reviewer that found the defect (12). They need a run on the unsplit text. So does scenario 7, which sent no bars and no mode or dispatch line here and sent all of them in its one Round D run.
+- `evals/comparison/checks.mjs` fails a menu when an extras bullet contains "(Recommended)" or the report has a numbered findings list, and fails a closing "Finish" turn for sending no progress line.
 
 ## Paired comparison · 2026-12-19
 
