@@ -5,7 +5,7 @@ set -euo pipefail
 unset CDPATH
 
 TESTS_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-SUITES=("install.test.sh" "validate.test.sh" "comparison.test.mjs" "workflow.test.mjs")
+SUITES=("install.test.sh" "validate.test.sh" "comparison.test.mjs" "workflow.test.mjs" "outcome.test.mjs")
 
 main() {
   local suite

@@ -3,7 +3,18 @@ import { join } from 'node:path';
 import { checkTurn } from './checks.mjs';
 
 const { scenarios } = JSON.parse(readFileSync(new URL('../evals.json', import.meta.url), 'utf8'));
-const compactScenarios = new Set(scenarios.filter(s => s.progress === 'Compact').map(s => s.id));
+const styles = new Map(scenarios.map(s => [s.id, s.progress ?? 'Standard']));
+
+// Folder names add a repeat number and the runner's -baseline and -fallback suffixes.
+// s18-baseline is itself a scenario, so try the full stem before stripping.
+function styleOf(folder) {
+  let stem = folder.replace(/\.\d+$/, '');
+  for (let i = 0; i < 3; i++) {
+    if (styles.has(stem)) return styles.get(stem);
+    stem = stem.replace(/-(?:fallback|baseline)$/, '');
+  }
+  return 'Standard';
+}
 
 function read(path) {
   return readFileSync(path, 'utf8').trim();
@@ -31,7 +42,7 @@ function evidence(path) {
   return scores;
 }
 
-function readTurn(dir, number, previousStage, compact) {
+function readTurn(dir, number, previousStage, style) {
   const prefix = join(dir, 'turn-' + number);
   if (existsSync(prefix + '.failed')) throw new Error('runner rejected turn');
   const final = read(prefix + '.final.txt');
@@ -44,7 +55,7 @@ function readTurn(dir, number, previousStage, compact) {
     event.item?.type === 'agent_message').map(event => event.item.text);
   const usage = completed.usage;
   return {
-    ...checkTurn(messages, final, previousStage, compact),
+    ...checkTurn(messages, final, previousStage, style),
     ...evidence(prefix + '.grades.json'),
     input: usage?.input_tokens ?? null, cached: usage?.cached_input_tokens ?? null,
     output: usage?.output_tokens ?? null,
@@ -93,7 +104,7 @@ export function readRuns(root, role) {
           if (role === 'skill') prompt = prompt.slice(invocation.length);
         }
         if (!prompt) throw new Error('empty prompt');
-        const result = readTurn(dir, n, stage, compactScenarios.has(entry.name.split('.')[0].replace(/-baseline$/, '')));
+        const result = readTurn(dir, n, stage, styleOf(entry.name));
         history.push(prompt);
         runs.set(id, { ...result, history: JSON.stringify(history) });
         stage = result.stage;

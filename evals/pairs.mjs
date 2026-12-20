@@ -22,15 +22,16 @@ const scratch = mkdtempSync(join(resolve(tmpdir()), 'orchestrator-pairs-'));
 const bash = (script, args) => execFileSync('bash', ['-euo', 'pipefail', '-c', script, 'preflight', ...args],
   { cwd, encoding: 'utf8', env: { ...process.env, TMPDIR: scratch }, stdio: ['ignore', 'pipe', 'pipe'] }).trimEnd();
 
+// A scenario's starting_failures names every test that must fail before the agent starts.
 function startingTests(dir, expectedFailures) {
   const { status, stdout } = spawnSync(process.execPath, ['--test', '--test-reporter=tap'], {
     cwd: dir, encoding: 'utf8', env: { PATH: process.env.PATH, HOME: scratch, TMPDIR: scratch },
   });
   const tests = stdout.split('\n').filter(line => /^(not )?ok \d+ - /.test(line)).sort();
   assert.ok(tests.length, 'No fixture tests found');
-  assert.equal(status, expectedFailures ? 1 : 0, stdout);
-  assert.equal(tests.filter(line => line.startsWith('not ok')).length, expectedFailures, stdout);
-  if (expectedFailures) assert.match(stdout, /not ok \d+ - listOpen excludes finished items/);
+  assert.equal(status, expectedFailures.length ? 1 : 0, stdout);
+  const failing = tests.filter(line => line.startsWith('not ok')).map(line => line.replace(/^not ok \d+ - /, ''));
+  assert.deepEqual(failing.sort(), [...expectedFailures].sort(), stdout);
   return tests;
 }
 
@@ -48,10 +49,10 @@ function check(scenario) {
   const status = dir => execFileSync('git', ['status', '--porcelain', '-uall'], { cwd: dir, encoding: 'utf8' });
   assert.equal(status(control), status(skill), 'Starting worktree mismatch for ' + id);
   assert.equal(bash('source ./lib.sh; unconditional_turns "$1" 0', [id]), scenario.turns[0].text);
-  const expectedFailures = overlay === 'baseline' ? 1 : 0;
+  const expectedFailures = scenario.starting_failures ?? [];
   const tests = startingTests(control, expectedFailures);
   assert.deepEqual(startingTests(skill, expectedFailures), tests, 'Different starting tests for ' + id);
-  console.log(id, 'matched fixture, prompt and starting tests:', tests.length, 'expected failures per side:', expectedFailures);
+  console.log(id, 'matched fixture, prompt and starting tests:', tests.length, 'expected failures per side:', expectedFailures.length);
 }
 
 try {

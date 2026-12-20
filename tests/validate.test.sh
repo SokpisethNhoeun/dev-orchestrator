@@ -76,6 +76,13 @@ assert_output_contains() {
   fi
 }
 
+assert_output_lacks() {
+  if printf '%s\n' "$OUTPUT" | grep -qF -- "$1"; then
+    fail "output unexpectedly contains: $1"
+    show_output
+  fi
+}
+
 make_skill_copy() {
   local dir_name="${1:-dev-orchestrator}"
   local case_dir="$SANDBOX_ROOT/case-$TESTS_RUN"
@@ -97,6 +104,15 @@ insert_line_after() {
   local number="$2"
   local text="$3"
   awk -v n="$number" -v text="$text" '{ print } NR == n { print text }' "$file" > "$file.edit"
+  mv -- "$file.edit" "$file"
+}
+
+# Usage: insert_before_line FILE EXACT_LINE TEXT
+insert_before_line() {
+  local file="$1"
+  local match="$2"
+  local text="$3"
+  awk -v match_line="$match" -v text="$text" '$0 == match_line { print text } { print }' "$file" > "$file.edit"
   mv -- "$file.edit" "$file"
 }
 
@@ -189,6 +205,60 @@ test_body_too_long() {
   finish_test
 }
 
+# Usage: body_bytes FILE   (bytes after the closing --- line of the frontmatter)
+body_bytes() {
+  local end
+  end="$(awk 'NR > 1 && /^---[[:space:]]*$/ { print NR; exit }' "$1")"
+  tail -n "+$((end + 1))" "$1" | LC_ALL=C wc -c | tr -d '[:space:]'
+}
+
+# Usage: pad_body_to FILE BYTES
+# Appends one line so the body is exactly BYTES bytes. The line is mostly the
+# three-byte character ■, so a check that counted characters would see far fewer.
+pad_body_to() {
+  local file="$1"
+  local target="$2"
+  local need padding=""
+  local i=0
+  need=$((target - $(body_bytes "$file") - 1))
+  if [ "$need" -lt 0 ]; then
+    fail "SKILL.md body is already larger than $target bytes; cannot pad it"
+    return 1
+  fi
+  while [ "$i" -lt $((need / 3)) ]; do
+    padding="$padding■"
+    i=$((i + 1))
+  done
+  i=0
+  while [ "$i" -lt $((need % 3)) ]; do
+    padding="${padding}x"
+    i=$((i + 1))
+  done
+  printf '%s\n' "$padding" >> "$file"
+  if [ "$(body_bytes "$file")" -ne "$target" ]; then
+    fail "padding produced a body of $(body_bytes "$file") bytes, not $target"
+    return 1
+  fi
+}
+
+test_body_too_large() {
+  start_test "SKILL.md body over 24000 bytes fails, counting bytes not characters"
+  make_skill_copy
+  if pad_body_to "$SKILL_COPY/SKILL.md" 24001; then
+    expect_invalid "SKILL.md body is 24001 bytes; the limit is 24000"
+    assert_output_lacks "it must be under 500"
+  fi
+  finish_test
+
+  start_test "SKILL.md body of exactly 24000 bytes passes"
+  make_skill_copy
+  if pad_body_to "$SKILL_COPY/SKILL.md" 24000; then
+    run_validate "$SKILL_COPY"
+    assert_status 0
+  fi
+  finish_test
+}
+
 test_missing_referenced_file() {
   start_test "referenced file that does not exist fails"
   make_skill_copy
@@ -227,6 +297,49 @@ s/^## Asking the user$/## Invocation/'
   make_skill_copy
   printf '\n## Invocation\n' >> "$SKILL_COPY/references/harness-codex.md"
   expect_invalid "once, in order"
+  finish_test
+}
+
+test_missing_setup_file() {
+  start_test "harness file without a matching setup file fails"
+  make_skill_copy
+  rm -- "$SKILL_COPY/references/setup-codex.md"
+  expect_invalid "references/harness-codex.md has no matching references/setup-codex.md"
+  finish_test
+
+  start_test "setup file without a matching harness file fails"
+  make_skill_copy
+  cp -- "$SKILL_COPY/references/setup-codex.md" "$SKILL_COPY/references/setup-other.md"
+  expect_invalid "references/setup-other.md has no matching references/harness-other.md"
+  finish_test
+}
+
+test_setup_headings() {
+  local file
+  start_test "setup file without a required section fails"
+  make_skill_copy
+  sed_in_place "$SKILL_COPY/references/setup-claude-code.md" '/^## Instruction files$/d'
+  expect_invalid "references/setup-claude-code.md is missing heading '## Instruction files'" \
+    "references/setup-claude-code.md must have exactly the required headings once, in order"
+  finish_test
+
+  start_test "setup file with reordered headings fails"
+  make_skill_copy
+  file="$SKILL_COPY/references/setup-antigravity.md"
+  sed_in_place "$file" 's/^## Configuration paths$/## Instruction files/;t
+s/^## Instruction files$/## Configuration paths/'
+  expect_invalid "references/setup-antigravity.md must have exactly the required headings once, in order"
+  assert_output_lacks "is missing heading"
+  finish_test
+}
+
+test_harness_keeps_setup_section() {
+  start_test "harness file that still has a setup section fails"
+  make_skill_copy
+  insert_before_line "$SKILL_COPY/references/harness-claude-code.md" "## Not verified" \
+    "## Configuration paths"
+  expect_invalid "references/harness-claude-code.md must have exactly the required headings once, in order"
+  assert_output_lacks "is missing heading"
   finish_test
 }
 
@@ -313,10 +426,14 @@ main() {
   test_extra_frontmatter_key
   test_missing_frontmatter
   test_body_too_long
+  test_body_too_large
   test_missing_referenced_file
   test_unreferenced_file
   test_missing_harness_section
   test_harness_order
+  test_missing_setup_file
+  test_setup_headings
+  test_harness_keeps_setup_section
   test_missing_mode_name
   test_reports_every_failure
   test_missing_directory

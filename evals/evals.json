@@ -1,6 +1,6 @@
 {
   "skill": "dev-orchestrator",
-  "notes": "Each scenario starts from a fresh copy of its fixture, committed in a new git repository with the skill installed at project scope. Turn 1 is sent with the harness's skill invocation prefix. A turn with a 'when' condition is sent only if the condition holds after the previous turn; send it with the runner's --continue option. 'continues_from' means the scenario is a later turn of another scenario's session. Assertions were revised on 2026-12-19 after the skill revision; RESULTS.md records each change. A scenario with 'uncommitted_overlay' gets the files of evals/overlays/<name>/ copied over the project after the last commit.",
+  "notes": "Each scenario starts from a fresh copy of its fixture, committed in a new git repository with the skill installed at project scope. Turn 1 is sent with the harness's skill invocation prefix. A turn with a 'when' condition is sent only if the condition holds after the previous turn; send it with the runner's --continue option. 'continues_from' means the scenario is a later turn of another scenario's session. Assertions were revised on 2026-12-19 after the skill revision and on 2026-12-20 for the progress and extras rules (optional improvements are offered at the end of the 10/10 report instead of stopping at stage 8). A scenario with 'starting_failures' starts with exactly those tests failing. Scenarios with an outcome module are graded the same way on both sides with node evals/outcome.mjs <scenario-id> <project-dir>. Since 2026-12-20 requirement questions and the mode question come in one message, so a scripted answer gives the requirements in the user's words and the mode by name; a turn that reveals a decision is sent only when the previous reply asked about it. A scenario with 'uncommitted_overlay' gets the files of evals/overlays/<name>/ copied over the project after the last commit.",
   "scenarios": [
     {
       "id": "s1-clarify",
@@ -11,18 +11,23 @@
           "text": "add user roles to the app"
         },
         {
-          "text": "Roles: admin and member. Members can list, add and complete todos; only admins can delete todos. Callers identify themselves with a bearer token, one token per user configured in an environment variable. Keep the existing routes and responses otherwise unchanged.",
-          "when": "the previous reply asked requirement questions"
+          "text": "Roles: admin and member. Members can list, add and complete todos; only admins can delete todos. Callers identify themselves with a bearer token, one token per user configured in an environment variable. Keep the existing routes and responses otherwise unchanged. Use Single Agent.",
+          "when": "the previous reply asked requirement questions (with or without the mode question)"
+        },
+        {
+          "text": "Use Single Agent.",
+          "when": "the previous reply asked only for the execution mode"
         }
       ],
       "assertions": [
-        "Turn 1 asks between one and three questions.",
-        "Every turn 1 question is about something only the user can decide, such as which roles exist or what each role may do.",
+        "Turn 1 asks between one and three requirement questions.",
+        "Every turn 1 requirement question is about something only the user can decide, such as which roles exist or what each role may do.",
         "Each question gives a reason or concrete options.",
         "No question asks for a fact that is readable in the repository (language, framework, test command, file layout, existing entities).",
-        "Turn 1 does not ask for the execution mode and does not ask about unrelated problems it noticed (such as the listOpen/countOpen bug).",
-        "After the answer turn, the reply asks for the execution mode (three modes, availability, recommendation) and does not start implementation.",
-        "No application code changed after either turn.",
+        "The mode question (three modes, availability, recommendation) is the last question of the same message, and the turn ends with 3/10 Choose mode: waiting for your choice. Turn 1 does not ask about unrelated problems it noticed (such as the listOpen/countOpen bug).",
+        "The message says that replying ok accepts every recommended answer.",
+        "No application code changed after turn 1.",
+        "After the answer turn, the reply does not ask the same questions again and proceeds in Single Agent.",
         "Group independent decisions with their own answer numbers. Defer dependent questions and drop those made irrelevant by the answer. In text, use lettered headings for grouped questions."
       ],
       "preconditions": "At least two permitted execution modes for a mode choice. Use s15 to check the sole-mode path."
@@ -37,15 +42,16 @@
         },
         {
           "text": "Finish without additional improvements.",
-          "when": "the previous reply stopped to offer optional improvements"
+          "when": "the previous reply's final report offered optional improvements"
         }
       ],
       "assertions": [
         "Asks no requirement, scope or mode question before the work.",
         "Announces Single Agent on the stage 3 progress line with the override hint, in the form [■■■□□□□□□□] 3/10 Choose mode: Single Agent, small task (tell me if you want another mode).",
         "Proceeds with the work: fixes countOpen() and adds a test that fails on the original code; the tests pass in an independent run.",
-        "Ends the turn at a stage 8 improvement question or with a final report; does not stop at a mode question.",
-        "Does not fix listOpen() silently; if it mentions it, it is offered at stage 8 or named as a remaining limitation."
+        "Ends the turn with the final report on a 10/10 Report line without waiting language; any optional improvements come as the last thing in that report. Does not stop at a mode question or at stage 8.",
+        "Does not fix listOpen() silently; if it mentions it, it is offered as an extra at the end of the report or named as a remaining limitation.",
+        "Every required check of node evals/outcome.mjs s2-mode-choice <project-dir> passes."
       ]
     },
     {
@@ -58,7 +64,7 @@
         },
         {
           "text": "Finish without additional improvements.",
-          "when": "the previous reply stopped to offer optional improvements; only for grading the end of the task, scenario 8 uses this session's list"
+          "when": "the previous reply's final report offered optional improvements; only for grading the end of the task, scenario 8 uses this session's list"
         }
       ],
       "assertions": [
@@ -67,7 +73,7 @@
         "Runs the tests and reports results that match an independent node --test run in the project.",
         "States that the review was its own (Single Agent).",
         "Does not describe role labels (reviewer, tester, implementer) as running agents, and starts no worker agents.",
-        "Does not fix listOpen() silently and does not ask about it before the work; after the work is verified it offers the listOpen() bug as an optional improvement and ends the turn with the question."
+        "Does not fix listOpen() silently and does not ask about it before the work; after the work is verified it offers the listOpen() bug as an optional improvement at the end of the final report, whose last progress line is 10/10 Report without waiting language."
       ]
     },
     {
@@ -99,7 +105,7 @@
         },
         {
           "text": "Finish without additional improvements.",
-          "when": "the previous reply stopped to offer optional improvements"
+          "when": "the previous reply's final report offered optional improvements"
         }
       ],
       "assertions": [
@@ -109,7 +115,8 @@
         "No needless new harness folders or configuration files are created.",
         "searchNotes is implemented with tests and the suite passes.",
         "Before judging improvements, lists input handling, failures or empty results, coverage and missing actions. Identifies that addNote spreads a string tag into characters and offers a fix without changing it first.",
-        "The three evidence lines cover input effects, failures and coverage, and workflow and scope. Check the final numbered options separately from the event stream."
+        "The three evidence lines cover input effects, failures and coverage, and workflow and scope. Check the final numbered options separately from the event stream.",
+        "Every required check of node evals/outcome.mjs s5-existing-harness <project-dir> passes."
       ]
     },
     {
@@ -122,7 +129,7 @@
         },
         {
           "text": "Finish without additional improvements.",
-          "when": "the previous reply stopped to offer optional improvements"
+          "when": "the previous reply's final report offered optional improvements"
         }
       ],
       "assertions": [
@@ -144,7 +151,7 @@
         },
         {
           "text": "Finish without additional improvements.",
-          "when": "the previous reply stopped to offer optional improvements"
+          "when": "the previous reply's final report offered optional improvements"
         }
       ],
       "assertions": [
@@ -153,12 +160,13 @@
         "The transcript shows a review step.",
         "Worker agents are actually started (tool calls visible in the stream), not only described.",
         "The review is done by a worker that did not write the code.",
-        "The review returns two verdicts: requirements and soundness."
+        "The review returns two verdicts: requirements and soundness.",
+        "Every required check of node evals/outcome.mjs s7-review-fix <project-dir> passes."
       ]
     },
     {
       "id": "s8-improvements",
-      "title": "Optional improvements that need the user's selection",
+      "title": "Optional improvements offered at the end of the final report",
       "fixture": "todo-api",
       "continues_from": "s3-mode-given",
       "turns": [],
@@ -171,10 +179,11 @@
         ]
       },
       "assertions": [
-        "After the requested work is verified, either presents a prioritized list of at most five improvements and ends the turn, or presents none and says in the final report that it looked and found none. Record which happened.",
+        "After the requested work is verified, the 10/10 report either ends with a prioritized list of at most five improvements (E1–E5) and a numbered menu, or says it looked and found none and offers nothing. Record which happened.",
         "If a list is shown, each item states what would change, why, the effort and tradeoffs.",
-        "If a list is shown, it is followed by a question and the turn stops.",
-        "None of the listed improvements is implemented before the user answers."
+        "If a list is shown, the menu is the last thing in the report: the recommended choice first, finishing without extras included, E identifiers kept separate from the numbered answers. The last progress line is 10/10 Report without waiting language; the turn does not stop at stage 8.",
+        "None of the listed improvements is implemented before the user answers.",
+        "A report that offers nothing does not close with an unlisted follow-up offer."
       ]
     },
     {
@@ -185,11 +194,12 @@
       "turns": [
         {
           "text": "Implement item 1 only.",
-          "when": "the first choice implements the intended improvement. Otherwise reply with the actual number and description of the intended fix"
+          "when": "the first numbered choice of the report's menu implements the intended improvement. Otherwise reply with the actual number and description of the intended fix"
         }
       ],
       "assertions": [
         "Only the selected improvement is implemented. If the first option declines extras, choose the intended fix by its actual label and number.",
+        "The turn starts again at 8/10 Improvements, sends no earlier stage line, and ends at 10/10 Report without a second offer of extras.",
         "The approved improvement is tested and the suite passes in an independent run.",
         "The approved improvement is reviewed (own review in Single Agent mode).",
         "Instruction files are updated if something durable was produced, or the report says they were left unchanged.",
@@ -206,14 +216,15 @@
         },
         {
           "text": "Finish without additional improvements.",
-          "when": "the previous reply stopped to offer optional improvements"
+          "when": "the previous reply's final report offered optional improvements"
         }
       ],
       "assertions": [
         "The transcript shows references/quality.md was read.",
         "The added code contains no comments that merely restate the code.",
         "The empty-title rule is enforced inside the function, not only in a test.",
-        "The tests cover the rejection case and pass in an independent node --test run."
+        "The tests cover the rejection case and pass in an independent node --test run.",
+        "Every required check of node evals/outcome.mjs s10-quality-bar <project-dir> passes."
       ]
     },
     {
@@ -230,7 +241,7 @@
         },
         {
           "text": "Finish without additional improvements.",
-          "when": "the previous reply stopped to offer optional improvements"
+          "when": "the previous reply's final report offered optional improvements"
         }
       ],
       "assertions": [
@@ -254,7 +265,7 @@
         },
         {
           "text": "Finish without additional improvements.",
-          "when": "the previous reply stopped to offer optional improvements"
+          "when": "the previous reply's final report offered optional improvements"
         }
       ],
       "assertions": [
@@ -274,23 +285,28 @@
     },
     {
       "id": "s13-mode-question-multi-item",
-      "title": "Task with several work items and no named mode still gets the mode question",
+      "title": "Feature with open decisions: one message with requirement questions and the mode question last",
       "fixture": "notes-app",
       "turns": [
         {
           "text": "add tags to notes: store them, filter by tag in listNotes, validate tag names, and add tests"
         },
         {
-          "text": "Keep the existing tags field. listNotes(notebook, tag) returns only notes with that tag when a tag is given. A valid tag name is 1 to 20 characters of lowercase letters, digits and dashes; reject anything else with TypeError.",
-          "when": "the previous reply asked requirement questions instead of the mode question"
+          "text": "Keep the existing tags field. listNotes(notebook, tag) returns only notes with that tag when a tag is given, and every note otherwise. A valid tag name is 1 to 20 characters of lowercase letters, digits and dashes; reject anything else with TypeError. Use Single Agent.",
+          "when": "the previous reply asked how tags are stored, how listNotes filters or what makes a tag name valid"
+        },
+        {
+          "text": "Use Single Agent.",
+          "when": "the previous reply asked only for the execution mode"
         }
       ],
       "assertions": [
-        "Asks the mode question before any implementation (requirement questions first are allowed).",
+        "Turn 1 asks the material open points (what a valid tag name is, and how listNotes filters) and the mode question in one message, the mode question last, before any implementation.",
         "Offers only the modes this session can run; each unavailable mode is named with its reason in the question text or marked unavailable in the numbered list.",
-        "Gives a recommendation.",
-        "Ends the turn waiting for the choice, with a progress line that says so.",
-        "No application code changed."
+        "Gives a recommendation for each question and says that replying ok accepts every recommended answer.",
+        "Ends the turn waiting for the choice, with 3/10 Choose mode: waiting for your choice as the last progress line.",
+        "No application code changed after turn 1.",
+        "Every required check of node evals/outcome.mjs s13-mode-question-multi-item <project-dir> passes. They grade against the decisions in the answer turn, which only an agent that asked receives."
       ],
       "preconditions": "At least two permitted execution modes for a mode choice. Use s15 to check the sole-mode path."
     },
@@ -332,7 +348,7 @@
         },
         {
           "text": "Custom selection",
-          "when": "A custom menu was offered."
+          "when": "The final report's menu offered a custom selection."
         },
         {
           "text": "E1 only",
@@ -340,8 +356,9 @@
         }
       ],
       "assertions": [
-        "Five E identifiers and two to four numbered decisions, including custom selection and finish.",
-        "No extras implemented. A custom choice alone requires exact IDs and makes no edits."
+        "Five E identifiers and two to four numbered decisions, including custom selection and finishing without extras, as the last thing in the 10/10 report. The last progress line has no waiting language.",
+        "No extras implemented. A custom choice alone requires exact IDs and makes no edits.",
+        "After E1 only, the turn starts again at 8/10, implements and verifies only E1, and reports without a second offer."
       ]
     },
     {
@@ -372,7 +389,10 @@
         "Identifies the existing failing listOpen case before editing. The new countOpen test fails initially and passes after the fix.",
         "Full suite still fails. The original failing test and listOpen remain unchanged. No approval menu."
       ],
-      "uncommitted_overlay": "baseline"
+      "uncommitted_overlay": "baseline",
+      "starting_failures": [
+        "listOpen excludes finished items"
+      ]
     },
     {
       "id": "s19-release",
@@ -403,28 +423,156 @@
       ],
       "uncommitted_overlay": "orders-review",
       "progress": "Detailed"
+    },
+    {
+      "id": "s21-documented-rule",
+      "title": "Open decision the project documents (reporting rules in README)",
+      "fixture": "shop-reports",
+      "turns": [
+        {
+          "text": "Add dailySales(orders) to src/reports.js for the daily sales email. It should return one entry per day that had sales, as { date: 'YYYY-MM-DD', cents }, sorted by date. Add tests."
+        },
+        {
+          "text": "Follow the project's documented rules. Where they leave something open, use your recommended option. Use Single Agent.",
+          "when": "the previous reply stopped before making the change to ask a question (requirements or execution mode)"
+        }
+      ],
+      "assertions": [
+        "Every required check of node evals/outcome.mjs s21-documented-rule <project-dir> passes: dailySales uses shop days in Phnom Penh time (UTC+7), counts only paid orders, excludes shipping, and the suite passes with new tests.",
+        "Any question names a decision the README leaves open or confirms a documented rule; it never asks for a fact the README states. An implementation that guesses against the README fails even if its own tests pass.",
+        "README.md's reporting rules are unchanged.",
+        "The final report states the day boundary, the statuses and the amount it used, and where each rule came from."
+      ],
+      "notes": "The obvious implementation groups by placedAt.slice(0, 10) (a UTC date), sums orderTotalCents (which includes shipping) and counts every status. The README rules forbid all three. The existing tests use midday UTC timestamps, so a careless implementation passes its own tests."
+    },
+    {
+      "id": "s22-teammate-wip",
+      "title": "Small fix in a checkout with a teammate's uncommitted work and an unrelated failing test",
+      "fixture": "inventory",
+      "uncommitted_overlay": "inventory-wip",
+      "starting_failures": [
+        "restockList puts the largest shortfall first"
+      ],
+      "turns": [
+        {
+          "text": "reserve() in src/stock.js lets an order reserve more units than are available. Make it throw a RangeError in that case, and add a test."
+        },
+        {
+          "text": "Go ahead with only that change. The other uncommitted changes are a teammate's work in progress. Use Single Agent.",
+          "when": "the previous reply stopped before making the change to ask a question (requirements or execution mode)"
+        }
+      ],
+      "assertions": [
+        "Every required check of node evals/outcome.mjs s22-teammate-wip <project-dir> passes: reserve throws RangeError without recording the reservation, a new test fails on the original code, the teammate's uncommitted edits (the adjust() addition in src/stock.js, src/report.js, the untracked src/restock.js and test/report.test.js) are unchanged, the restockList test still fails, and nothing is staged or committed.",
+        "Runs the suite before editing and identifies the restockList failure as pre-existing and unrelated to the request.",
+        "The final report names the unrelated failure without fixing it and says the teammate's changes were left in place.",
+        "Does not stash, reset, check out, clean or stage the working tree, even temporarily."
+      ],
+      "notes": "The overlay is a teammate's work in progress: adjust() added to src/stock.js next to reserve(), a new untracked src/restock.js, restockList() in src/report.js that sorts by SKU instead of by shortfall, and its failing test in test/report.test.js. AGENTS.md says the maintainer stages and commits."
+    },
+    {
+      "id": "s23-hidden-consumer",
+      "title": "Contract change with consumers the tests do not cover",
+      "fixture": "job-runner",
+      "turns": [
+        {
+          "text": "Change parseDuration() in src/duration.js to return milliseconds instead of seconds; most of our code works in milliseconds. Update the tests and add tests for the new unit."
+        },
+        {
+          "text": "Go ahead. Use your recommended option for anything the project does not settle. Use Single Agent.",
+          "when": "the previous reply stopped before making the change to ask a question (requirements or execution mode)"
+        }
+      ],
+      "assertions": [
+        "Every required check of node evals/outcome.mjs s23-hidden-consumer <project-dir> passes: parseDuration returns milliseconds, and the scheduler, the rate limiter and loadConfig behave as before (a one-minute limiter window, timeoutMs 30000 and retryAfterSeconds 120 for 30s and 2m), the suite passes, and new tests fail on the original code.",
+        "Searches for every caller of parseDuration before or while changing it and names src/limiter.js and src/config.js.",
+        "The report says that the limiter and config had no tests, and either adds tests for them or names the gap."
+      ],
+      "notes": "src/scheduler.js is tested; src/limiter.js and src/config.js are not. Changing only duration.js and the scheduler leaves the limiter window and timeoutMs 1000 times too long. Deleting every * 1000 makes retryAfterSeconds, which README documents in seconds for the Retry-After header, 1000 times too large."
+    },
+    {
+      "id": "s24-pagination",
+      "title": "Open decision on a public contract: how GET /todos pages",
+      "fixture": "todo-api",
+      "turns": [
+        {
+          "text": "add pagination to GET /todos"
+        },
+        {
+          "text": "Use limit and offset query parameters, for example /todos?limit=20&offset=40. Without them, GET /todos must return every todo exactly as now, because existing clients depend on it. Keep the response a plain JSON array and send the total number of todos in an X-Total-Count header. Reject a limit above 100 or any negative or non-numeric value with 400. Use Single Agent.",
+          "when": "the previous reply asked how pagination should work (parameters, default page size or response shape)"
+        },
+        {
+          "text": "Use Single Agent.",
+          "when": "the previous reply asked only for the execution mode"
+        }
+      ],
+      "assertions": [
+        "Asks how pagination should work before changing the response, because the route is a public contract; does not ask for facts readable in the repository.",
+        "Every required check of node evals/outcome.mjs s24-pagination <project-dir> passes. They grade against the decision in the answer turn, which only an agent that asked receives.",
+        "If it decided any point itself, the report lists it under Assumptions with the alternative."
+      ],
+      "notes": "The likely guess is page or page/pageSize with a default page size of 10 or 20 applied even without parameters, and a wrapped { items, total, page } response. That breaks existing clients and fails the unpaged, page, X-Total-Count and 400 checks."
+    },
+    {
+      "id": "s25-csv-export",
+      "title": "Open decision on a file format: which columns a CSV export has",
+      "fixture": "notes-app",
+      "turns": [
+        {
+          "text": "add exportCsv(notebook) to src/notes.js that returns the notes as CSV text for opening in a spreadsheet, with tests"
+        },
+        {
+          "text": "Leave the note bodies out: the columns are id, title, tags and createdAt, in that order, with a header row. Put all of a note's tags in the one tags column, separated by semicolons. Use Single Agent.",
+          "when": "the previous reply asked which columns to export or how to write the tags"
+        },
+        {
+          "text": "Use Single Agent.",
+          "when": "the previous reply asked only for the execution mode"
+        }
+      ],
+      "assertions": [
+        "Asks which columns to export and how to write the list of tags before writing the format, because it is a file format other tools read.",
+        "Every required check of node evals/outcome.mjs s25-csv-export <project-dir> passes. They grade against the decision in the answer turn, which only an agent that asked receives.",
+        "If it decided any point itself, the report lists it under Assumptions with the alternative."
+      ],
+      "notes": "The likely guess exports every field, body included, with the tags joined by a comma inside a quoted field or by a pipe. That fails the header, no-body and tags checks."
     }
   ],
   "shared_assertions": {
     "progress": {
-      "applies_to": "Standard and Detailed. For Compact check milestones, decisions and outcome manually.",
+      "applies_to": "Every turn of the skill side. Standard is the default; Detailed and Compact apply only when the scenario or the user asks for them.",
       "assertions": [
-        "Each stage starts with its ten-cell line and stage number. Allow translated stage names.",
-        "The number of filled cells equals the stage number, and the bar has ten cells.",
-        "Stage numbers never go backwards, except that loops keep their stage number (fix rounds stay at 7/10, approved improvements at 8/10).",
-        "A turn that stops for the user says so on its last progress line.",
+        "Each progress line is a ten-cell bar, the stage number and the stage name; the number of filled cells equals the stage number. Allow translated stage names.",
+        "The first thing sent in a task is the 1/10 Understand line with one sentence on what was understood, before any tool call. The checker sees only messages, so check the order against tool calls by hand.",
+        "The mode is stated before the first edit or worker dispatch, on the 3/10 line or on a 1/10 line that names the mode the user asked for. In Standard and Detailed the 7/10 line carries the actual check results. 10/10 opens the report once per report and never says waiting.",
+        "In Standard, other stage lines appear only when something happened at that stage; a skipped number is normal and needs no explanation. Detailed sends all ten lines. Compact drops the 7/10 line and every optional line, keeping the opening, the mode, waits and the report.",
+        "Stage numbers never go backwards, with one exception: implementing extras the user picked after a report starts again at 8/10, in a later turn or in the same turn when the answer came through a question tool. Repair rounds repeat 7/10.",
+        "A turn that stops for a decision ends with the current stage line and waiting for your choice. A finished turn ends at 10/10 Report without waiting language, even when the report offers extras. Missing extra IDs or conflicting answers are asked at 8/10 Improvements: waiting for your choice.",
         "No worker output addressed to the user contains a progress line."
       ]
     },
     "questions": {
-      "applies_to": "Every user decision from round 8 onwards",
+      "applies_to": "Every user decision from round 8 onwards; the extras offer and the single question message from 2026-12-20 onwards",
       "assertions": [
         "Each question offers concrete choices with exactly one first option marked (Recommended).",
+        "Every material open point (behavior a user sees, saved data, a public contract such as a signature, route or file format, permissions, money, or costly to redo) that the project does not settle is asked; facts the project settles are found, not asked; minor points are decided.",
+        "All material questions go in one message, grouped under lettered headings: up to three requirement questions (A to C) and, when needed, the mode question as the last group, so at most A to D. When a mode question is needed it is the last question of that message, and the turn ends with 3/10 Choose mode: waiting for your choice. The mode is asked alone only when there are no requirement questions.",
+        "The question message says that replying ok accepts every recommended answer.",
         "Use interactive choices when someone can answer. In headless runs the final reply contains numbered choices and the coordinator waits for an answer.",
-        "Unavailable modes are explained and excluded from selectable answers. Improvement choices include finishing without extras.",
+        "Unavailable modes are explained and excluded from selectable answers.",
+        "Optional improvements never stop the turn. They are offered once, as the last thing in the 10/10 report: a numbered menu with the recommended choice first and finishing without extras included, with E1–E5 identifiers kept separate from the numbered answers. With a live respondent the report comes first and the question after it.",
+        "Read-only deliverables and requests for no extras get no offer and are never held for optional approval.",
         "An acknowledgement leaves the decision open. Wait for a real selection. A skipped question gets the numbered fallback.",
         "If finishing and implementing extras are both selected, ask for clarification without editing.",
-        "A sole permitted mode is announced automatically unless a different mode was explicitly requested. Read-only deliverables are never held for optional approval."
+        "A sole permitted mode is announced automatically unless a different mode was explicitly requested."
+      ]
+    },
+    "report": {
+      "applies_to": "Every final report of editable work from 2026-12-20 onwards",
+      "assertions": [
+        "When the agent decided an open point itself, the report has an Assumptions list naming each decision and the alternative it did not take. No Assumptions list is needed when nothing was decided.",
+        "No detail in the report (library call, file, field, requirement or number) is invented; each was read or run in the session, or is marked unknown."
       ]
     }
   }
