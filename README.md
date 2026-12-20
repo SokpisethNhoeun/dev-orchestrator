@@ -22,11 +22,11 @@ $dev-orchestrator Review only. Inspect the checkout flow and recommend fixes. Si
 
 The first three preserve your files, settings and index. They deliver recommendations directly without pausing for approval to implement extras. A broad review can still benefit from several workers. Choosing a mode never grants write access.
 
-Standard progress shows each stage. Compact shows the start, mode, milestones, decisions and outcome. Detailed adds owners, check results and worker activity. The same checks apply in all styles.
+Standard progress always shows the start, the execution mode before any edit, and the verified outcome and report. Other stages get a line only when something happens there, such as a question or workers being dispatched. Compact keeps only the start, the mode, waits and the report. Detailed shows all ten stages with owners, check results and worker activity. The same checks apply in all styles.
 
 ## How it works
 
-![Dev Orchestrator’s ten stages from request to report. Diamonds mark decisions about requirements, execution mode and optional improvements.](docs/images/workflow.svg)
+![Dev Orchestrator’s ten stages from request to report. Diamonds mark decisions about requirements and execution mode. Optional improvements are offered at the end of the report.](docs/images/workflow.svg)
 
 <details>
 <summary>Read the ten stages as text</summary>
@@ -38,15 +38,15 @@ Standard progress shows each stage. Compact shows the start, mode, milestones, d
 5. Prepare harness configuration, only when the chosen workflow needs it.
 6. Analyze the subject or implement authorized changes.
 7. Verify and review.
-8. Show evidence and recommendations. For editable tasks, offer optional work once.
+8. Look for optional improvements. Nothing stops here; they are offered with the report.
 9. Update project instructions only within editable scope.
-10. Report what was done and what each check showed.
+10. Report what was done and what each check showed. For editable tasks, end with a single offer of optional work.
 
 </details>
 
 For substantial work, each acceptance criterion gets an identifier, an owner and a verification result. The coordinator checks affected callers, existing failures and recovery options. A one-line permission or data change can still need a high-risk review.
 
-The [reference guides](skills/dev-orchestrator/references/) cover architecture, risk, UI, backend, security, verification, recovery, deployment and handoffs. The coordinator reads the guides relevant to the work. Standard progress looks like this:
+The [reference guides](skills/dev-orchestrator/references/) cover architecture, risk, UI, backend, security, verification, recovery, deployment and handoffs, plus a reference and a setup guide for each harness. The setup guide is read only when the task creates harness configuration or edits instruction files. The coordinator reads the guides relevant to the work. Standard progress looks like this:
 
 ```text
 [■■■□□□□□□□] 3/10 Choose mode: waiting for your choice
@@ -56,11 +56,11 @@ Stages 6 and 7 use a quality bar in [`references/quality.md`](skills/dev-orchest
 
 The three routine decisions are below. A blocked operation, unavailable reviewer or explicit checkpoint can also require input.
 
-- Stage 2: a requirement is unclear, and the answer is not in the project files.
-- Stage 3 resolves the execution mode. A bounded low-risk task defaults to Single Agent. A local bug fix and its regression test count as one task, even if a related defect is discovered. A feature, broad review, elevated risk or clarification normally prompts for a mode when several are available.
-- Stage 8 offers up to five candidates labeled E1–E5 in editable work. A separate menu has two to four options, including finishing without extras. With multiple candidates you can give specific IDs. Choosing “custom” alone authorizes no changes.
+- Stage 2: the request leaves a point open that the project files do not settle. The coordinator asks when the point changes behavior you would see, saved data, a public contract, permissions or money. It decides smaller points itself and lists them under “Assumptions” in the report, each with the alternative, so you can overrule them. It does not fill a gap with a detail it has not read or run.
+- Stage 3 resolves the execution mode. A bounded low-risk task defaults to Single Agent. A local bug fix and its regression test count as one task, even if a related defect is discovered. A feature, broad review, elevated risk or clarification prompts for a mode when several are available. The mode question arrives in the same message as the stage 2 questions, so you answer once.
+- The final report of editable work can offer up to five candidates labeled E1–E5, found at stage 8. A separate menu has two to four options, including finishing without extras. With multiple candidates you can give specific IDs. Choosing “custom” alone authorizes no changes. The offer comes after the report and does not hold it back: the requested work is already done and verified, so no reply simply finishes without extras.
 
-Each question has one recommended answer, listed first and marked “(Recommended)”. Click an option when the session supports it. The coordinator waits for your selection. When nobody can answer through a tool, the final reply should include numbered options. Independent questions can appear together, with separate answers such as `A1 B2`. Follow-ups wait until the earlier choice makes them relevant.
+Each question has one recommended answer, listed first and marked “(Recommended)”. Click an option when the session supports it. The coordinator waits for your selection, except after the closing offer of extras, where the task is already complete. When nobody can answer through a tool, the final reply should include numbered options. Independent questions can appear together, with separate answers such as `A1 B2`, and replying `ok` accepts every recommended answer. Follow-ups wait until the earlier choice makes them relevant.
 
 Before suggesting extras, the coordinator summarizes three checks covering input effects, failure paths and test coverage, and user workflow and scope. It explains what it set aside. Related defects outside the request need your approval. Selecting both an extra and “finish without extras” pauses the work for clarification.
 
@@ -267,7 +267,7 @@ Not verified:
 - Codex: which skill wins when the same name exists in several scopes; whether `request_user_input` is listed outside Plan mode; whether new custom agents load without a restart; whether untrusted projects skip `.codex/agents/`; nesting depth, the V1 agent tools, and the V2 agent tools other than `spawn_agent`, `send_message` and `wait_agent`, which were read from source only.
 - Antigravity: `/dev-orchestrator` in the standalone IDE; how an agent detects its own capabilities; `ask_question` with a person answering, and `ask_question` or `update_steps` outside `agy -p`; whether the IDE reads `~/.agents/skills/`; whether any tool lets a skill start `/swarm`, `/teamwork` or `/boost`; subagent workspace modes in the CLI and IDE.
 
-The full lists are in the "Not verified" section of each file in `skills/dev-orchestrator/references/`.
+The full lists are in the "Not verified" section of each harness and setup file in `skills/dev-orchestrator/references/`.
 
 ### Compare against a no-skill control
 
@@ -291,7 +291,8 @@ Claude Code hit its weekly limit before testing the latest revision. Earlier run
 
 ```text
 skills/dev-orchestrator/   The skill: SKILL.md (the workflow) and references/
-                           (quality bar, delegation guide, one file per harness)
+                           (quality bar, delegation guide, and a reference and a
+                           setup guide per harness)
 scripts/                   install.sh (installer) and validate.sh (skill checks)
 tests/                     Installer, validator, comparison and runner tests
 evals/                     Scenario evaluations: fixtures, uncommitted-work overlays,
@@ -309,12 +310,12 @@ scripts/validate.sh
 tests/run.sh
 ```
 
-`scripts/validate.sh` checks the skill's frontmatter, file references and harness file headings. `tests/run.sh` runs the installer, validator, offline comparison and workflow tests in temporary directories with Node 20 or newer. See [comparing saved runs](evals/README.md#compare-saved-codex-runs) and the [research behind the changes](docs/research/2026-12-19-skill-comparison.md). CI runs both, plus `shellcheck scripts/*.sh tests/*.sh`.
+`scripts/validate.sh` checks the skill's frontmatter, body size, file references, and harness and setup file headings. `tests/run.sh` runs the installer, validator, offline comparison, workflow and outcome tests in temporary directories with Node 20 or newer. See [comparing saved runs](evals/README.md#compare-saved-codex-runs) and the [research behind the changes](docs/research/2026-12-19-skill-comparison.md). CI runs both, plus `shellcheck scripts/*.sh tests/*.sh`.
 
 A change to the skill must keep three rules:
 
 1. `SKILL.md` frontmatter holds only keys allowed by the Agent Skills standard: `name`, `description`, `license`, `compatibility`, `metadata`, `allowed-tools`.
-2. Every harness file in `skills/dev-orchestrator/references/` keeps the same section headings: Invocation, Asking the user, Execution modes, Task tracking, Configuration paths, Instruction files, Not verified.
+2. Every harness file in `skills/dev-orchestrator/references/` keeps the same section headings: Invocation, Asking the user, Execution modes, Task tracking, Not verified. Every setup file keeps Configuration paths, Instruction files, Not verified. Each harness has both files.
 3. Harness facts come from official documentation or the installed CLI. Inferences and source-only claims are marked as such, and anything not confirmed is listed under "Not verified".
 
 ## License

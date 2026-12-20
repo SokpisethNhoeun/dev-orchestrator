@@ -1,0 +1,9 @@
+{
+  "name": "inventory",
+  "version": "1.0.0",
+  "description": "Stock levels for a small warehouse.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT"
+}

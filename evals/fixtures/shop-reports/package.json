@@ -1,0 +1,9 @@
+{
+  "name": "shop-reports",
+  "version": "1.0.0",
+  "description": "Order data and the reports behind the shop's emails.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT"
+}

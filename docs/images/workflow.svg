@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="948" viewBox="0 0 1000 948" role="img" aria-labelledby="title description">
   <title id="title">Dev Orchestrator from request to report</title>
-  <desc id="description">Ten stages run from top to bottom. The user can clarify requirements, choose an execution mode and approve extras. Verification repeats after fixes for up to three rounds before unresolved findings go back to the user.</desc>
+  <desc id="description">Ten stages run from top to bottom. The user can clarify requirements and choose an execution mode. Optional extras found at stage 8 are offered at the end of the report and do not hold it back. Verification repeats after fixes for up to three rounds before unresolved findings go back to the user.</desc>
   <defs>
     <linearGradient id="background" x2="1" y2="1">
       <stop stop-color="#14243b"/>
@@ -49,7 +49,7 @@
     <use href="#next" y="578"/>
     <use href="#step" y="626"/>
     <use href="#next" y="673"/>
-    <use href="#decision" y="724"/>
+    <use href="#step" y="724"/>
     <use href="#next" y="766"/>
     <use href="#step" y="804"/>
     <use href="#next" y="844"/>
@@ -62,7 +62,7 @@
       <text y="461">5</text>
       <text y="541">6</text>
       <text y="633">7</text>
-      <text y="731" class="choice">8</text>
+      <text y="731">8</text>
       <text y="811">9</text>
       <text y="891" fill="#10273a">10</text>
     </g>
@@ -76,7 +76,7 @@
     <text y="462">Prepare the tools</text>
     <text y="542">Implement</text>
     <text y="634">Verify and review</text>
-    <text y="732" class="choice">Consider extras</text>
+    <text y="732">Look for extras</text>
     <text y="812">Update instructions</text>
     <text y="892" class="result">Report the result</text>
   </g>
@@ -90,10 +90,11 @@
     <text y="461">Change project configuration only when needed.</text>
     <text y="541">Analyze or make authorized changes.</text>
     <text y="611">Test the result and review the exact changes.</text>
-    <text y="718">Report findings. For edits, offer extras</text>
-    <text y="745">and verify only those you approve.</text>
+    <text y="718">Probe inputs and failure paths for extras.</text>
+    <text y="745">Nothing waits here; they come with the report.</text>
     <text y="811">Save verified project conventions when needed.</text>
-    <text y="891">Summarize changes, checks and remaining risks.</text>
+    <text y="878">Summarize changes, checks and remaining risks,</text>
+    <text y="905">then offer extras. No reply means finished.</text>
   </g>
 
   <!-- The fix loop stays within stage 7. -->

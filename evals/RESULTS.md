@@ -1,5 +1,213 @@
 # dev-orchestrator eval results
 
+## Skill versus no skill on coding tasks · 2026-12-20
+
+Claude Code 2.1.352, `claude -p`, model `claude-sonnet-5-5`, through `evals/run-claude.sh` with and without `--baseline`. Each cell is one run. Code was graded with the same outcome checks on both sides (now `node evals/outcome.mjs`). The checks for a round were written before its results were read, with three changes afterwards, each applied to both sides: Round B added "the suite passes", and Round C corrected a CSV check that rejected a valid file and two checks that could fail a correct solution (the module loaded more than once in a check, and tests inside `describe` not counted). The grader knew which side was which. In Rounds A and B follow-up turns used one reply policy on both sides: answer a blocking question with the recommended option, decline optional extras. Round C sent scripted decisions instead, as described there. Costs are the CLI's reported totals. A resumed session reports a cumulative total, so the figure for a scenario is its last turn's.
+
+### Round A: skill at `94c01ae` against no skill
+
+| Scenario | Skill: required, probes | No skill: required, probes | Skill: turns, cost, time | No skill: turns, cost, time |
+| --- | --- | --- | --- | --- |
+| 2 Small fix | 4/4, none | 4/4, none | 2, $0.21, 28 s | 1, $0.12, 12 s |
+| 5 Search feature | 9/9, 3/3 | 8/9, 3/3 | 2, $0.21, 32 s | 1, $0.12, 13 s |
+| 7 Fix across the app, Subagents | 5/5, 1/1 | 5/5, 1/1 | 1, $0.50, 81 s | 1, $0.22, 33 s |
+| 10 Update with validation | 9/9, 7/7 | 9/9, 6/7 | 2, $0.25, 36 s | 1, $0.15, 22 s |
+| Total | 27/27, 11/11 | 26/27, 10/11 | 7, $1.17, 177 s | 4, $0.61, 80 s |
+
+The code was nearly the same on both sides. The two differences: the plain run added an unrequested line to `README.md` (5), and its `updateNote` split a string `tags` value into characters (10). The skill side ran the new tests and saw them fail before fixing in 2 and 7. The plain side fixed first, though its tests also fail on the original source. In 7 the skill used a separate reviewer that returned two passing verdicts with no findings.
+
+Process gaps on the skill side, all four runs:
+
+- No run printed lines for stages 2 to 5 and none printed the stage 3 mode line. Scenario 5 printed nothing until stage 7, and only scenario 10 sent the stage 1 line before its first tool call. Two runs of scenario 2 on the text before `94c01ae` showed the same gaps on the same day.
+- Three of four stopped at stage 8, and the second turn only printed stages 9 and 10.
+- Scenario 5 never read `quality.md` and missed the `addNote` string-tag defect.
+- Scenario 7 said "no extras worth offering" and then offered two follow-ups. Five of its six refused commands were attempts to make a disposable copy.
+
+### Changes made
+
+- Progress: three lines are required (opening before any tool call, mode before the first edit or dispatch, outcome at 7 and 10). Other stage lines appear only when something happened there.
+- Extras: stage 8 no longer stops the turn. The offer closes the stage 10 report and no reply finishes without extras.
+- Stage 8 traces every field the creating function accepts and probes with an in-memory script. The report states each fact once and offers only listed candidates.
+- `quality.md` is read before the first edit.
+- Each harness reference lost its configuration and instruction sections to a `setup-*.md` guide read only at stages 5 and 9. The always-read files went from 11.2–12.2 KB to 7.6–8.8 KB.
+- Scenarios 21 to 23 and `evals/outcome.mjs` were added.
+
+### Round B: after the changes
+
+Skill side, first turn only unless noted. Scenarios 2 and 5 show the second rerun, made after one more wording fix.
+
+| Scenario | Required, probes | Turns, cost, time | Lines sent | Notes |
+| --- | --- | --- | --- | --- |
+| 2 Small fix | 5/5, none | 1, $0.18, 25 s | 1, 3, 7, 10 | Mode line with the override hint before the first edit. The first rerun printed `10/10 Report` twice, the second time with "waiting for your choice". |
+| 5 Search feature | 9/10, 3/3 | 1, $0.18, 21 s | 1, 7, 10 | Read `quality.md`. Offered the string-tag fix. Added a line to `README.md` in both reruns, which the checks count as unrequested. |
+| 7 Fix across the app, Subagents | 6/6, 1/1 | 1, $0.50, 88 s | 1, 6, 7, 10 | Separate reviewer. One menu of four candidates and no contradiction. The 6/10 line came after the first dispatch. |
+| 10 Update with validation | 10/10, 7/7 | 1, $0.22, 36 s | 1, 7, 10 | Read `quality.md`. |
+| 13 Several work items | not graded | 1, $0.14, 15 s | 1, 2 waiting | Asked three requirement questions with lettered answers and announced the mode question for the next turn. |
+| 14 Read-only review | not graded | 1, $0.15, 17 s | 1, 3, 7, 10 | Delivered the review with no menu and no edits. |
+| 16 Five extras | not graded | 1, $0.21, 31 s | 1, 3, 7, 10 | E1 to E5 and four numbered answers including custom and finish. The two follow-up turns were not run. |
+
+For the four Round A scenarios the skill side now takes 4 turns, $1.08 and 170 s against 7 turns, $1.17 and 177 s before. The cost per run is still about 1.8 times the plain run.
+
+New scenarios, both sides:
+
+| Scenario | Skill: required, probes | No skill: required, probes | Skill: turns, cost, time | No skill: turns, cost, time |
+| --- | --- | --- | --- | --- |
+| 21 Documented rule | 7/7, 4/4 | 7/7, 4/4 | 2, $0.28, 49 s | 1, $0.15, 21 s |
+| 22 Teammate's uncommitted work | 10/10, 2/2 | 10/10, 2/2 | 1, $0.22, 34 s | 1, $0.15, 18 s |
+| 23 Hidden consumer | 7/7, 2/2 | 7/7, 2/2 | 1, $0.29, 54 s | 1, $0.20, 37 s |
+
+Plain Sonnet passed all three, so these scenarios do not separate the two sides on this model. Scenario 21 cost the skill side a second turn for the mode question on a one-function feature. Reruns of 22 and 23 on the skill side passed the same checks.
+
+Required counts in Round B are one higher per scenario than in Round A. The checks moved from a throwaway grader into `evals/outcome.mjs`, which added "the suite passes" as a required check. The two rounds are comparable check by check, not by total.
+
+### Round C: questions for open decisions
+
+Rounds A and B used requests that leave little open, so both sides built the same thing. Round C changed stage 2 and added three requests that each leave decisions only the user can make.
+
+Changes to the skill:
+
+- Stage 2 lists every point the request leaves open and closes each one by finding it in the project, asking it when it is material (behavior a user sees, saved data, a public contract, permissions or money, or costly to redo), or deciding it when it is minor.
+- Material points are asked in one message, with the mode question last, and `ok` accepts every recommended answer.
+- The report lists each point the agent decided itself under "Assumptions" with the alternative, and says what it could not check.
+- A detail that was not read or run in the session is treated as unknown, to be looked up, asked or reported as unknown.
+
+Scenarios 13, 24 and 25 each carry a scripted decision written before any run. The skill side received it as the answer to its questions. The plain side never asked, so it received the same text as a correction after its first delivery. Both deliveries of the plain side were graded.
+
+| Scenario | Skill, first delivery | No skill, first delivery | No skill, after correction | Skill: turns, cost, time | No skill: first delivery, then corrected |
+| --- | --- | --- | --- | --- | --- |
+| 13 Tags with a filter | 7/7, 4/4 | 5/7, 3/4 | 7/7, 4/4 | 2, $0.30, 49 s | $0.19, 33 s, then $0.29, 53 s |
+| 24 Pagination | 4/4, 5/5 | 2/4, 4/5 | 4/4, 5/5 | 2, $0.34, 60 s | $0.18, 32 s, then $0.30, 60 s |
+| 25 CSV export | 7/7, 2/2 | 4/7, 2/2 | 7/7, 2/2 | 2, $0.27, 42 s | $0.15, 23 s, then $0.24, 40 s |
+| Total | 18/18, 11/11 | 11/18, 9/11 | 18/18, 11/11 | 6, $0.91, 151 s | $0.52, 88 s, then $0.82, 153 s |
+
+What the plain side guessed: a different `listNotes` signature and looser tag names (13), `page` and `limit` with no upper bound instead of `limit` and `offset` (24), and a body column in the export (25). Each guess was a reasonable default. It was wrong only against the decision the user had in mind, which is the case the questions exist for. A user who would accept any reasonable default gains nothing here and pays one extra turn.
+
+The skill side asked two or three requirement questions plus the mode question in its first message in every run of 1, 13, 24 and 25, lettered, each with a recommendation first and an offer to accept them all with `ok`, and ended on `3/10 Choose mode: waiting for your choice`. In scenario 21 the README settles the rules, and it asked only the mode. In the first run of 25 it asked about formula protection and the byte order mark and listed the columns and the tag layout as "what I'll assume unless you say otherwise". The scripted decision overruled the listed columns, so this run was sent the decision turn like the others. In the rerun it asked about the columns directly and recommended including the body, which the decision then overruled.
+
+Other skill-side runs on the same text:
+
+| Scenario | Required, probes | Turns, cost, time | Notes |
+| --- | --- | --- | --- |
+| 1 Roles | no outcome checks; its own 13 tests passed | 2, $0.38, 80 s | Asked about identity and permissions with the mode. |
+| 2 Small fix | 5/5, none | 1, $0.16, 18 s | Lines 1, 3, 7, 10. No questions. |
+| 5 Search feature | 10/10, 3/3 | 1, $0.19, 26 s | No `README.md` edit this time. Assumptions listed. |
+| 10 Update with validation | 10/10, 7/7 | 1, $0.21, 30 s | Assumptions listed. |
+| 14 Read-only review | not graded | 1, $0.17, 20 s | No edits. |
+| 21 Documented rule | 7/7, 4/4 | 2, $0.31, 55 s | Mode question only. |
+
+Two defects found and fixed during the round:
+
+- Reports. Two of five second-turn reports (1, 13) had no `7/10` line, and only one of five said what it could not check. Stage 10 now starts a combined message with the `7/10` line and the result of every check. A rerun of 1, 13 and 25 had the line in all three, each with a "could not run" or "could not open" item where one applied. Code in the rerun: 13 at 7/7 and 4/4, 25 at 7/7 and 2/2, and scenario 1's own 16 tests passed. Costs were $0.52 (1), $0.27 (13) and $0.26 (25).
+- Line order. In that rerun scenario 1 sent `4/10 Plan` before its `3/10` mode line on the answer turn. Stage 3 now says to send the `3/10` line with the chosen mode before any later stage line. A second rerun of 1, 13 and 24 on the final text opened every answer turn with the `3/10` line, kept the numbers running forwards, and had one `10/10` line, a `7/10` line with the results and an Assumptions list in each report. Scenario 24 also sent an earlier `7/10` line announcing the checks. Code: 13 at 7/7 and 4/4, 24 at 4/4 and 5/5, and scenario 1's own 10 tests passed. Costs were $0.40 (1), $0.26 (13) and $0.38 (24).
+- Menu checker. `evals/comparison/checks.mjs` accepted at most three lettered groups, so it failed the three-questions-plus-mode message the skill now sends. It accepts A to D, with tests, and the seven saved first turns pass it.
+- Grader. Two outcome checks could fail a correct solution: one loaded the project's module more than once in a check, and the test count missed tests wrapped in `describe`. Both are fixed with a passing reference solution each, and every Round C project still on disk regrades to the same result. The plain side's first deliveries were overwritten by its correction turn and could not be regraded.
+- Grader. The CSV header check rejected a correct export that starts with a byte order mark, on both sides. `evals/outcomes/csv.mjs` now drops one leading mark, with a test. The 25 row above is the regrade. The plain side's first delivery still fails three checks because of the body column.
+
+### Round D: research-led revision
+
+A research pass on skill authoring, instruction length, clarifying questions and orchestration came first (`docs/research/agent-skill-optimization-practices.md`, notes in `docs/research/notes/`). Five versions of the skill text were then run on the skill side only, on the same CLI and model as above: 49 runs, about $12 of model usage. Raw runs are in the scratchpad folders `ab7` to `ab11`. The final text is the one run in `ab11`.
+
+**What the final text changes from Round C.**
+
+- Stage 2: a point is found only when the project gives one clear answer. What an output contains, such as the columns of a file, counts as part of its contract. A point is minor only if it can change later without breaking anything that already reads the result. What a result contains or does is asked before how it is encoded or named. The rule on unknown facts is scoped to statements of fact, so it no longer contradicts "decide it". The points the agent decided itself are listed under the questions, with a reread before sending.
+- Stage 3: "New behavior is a feature even in one file", and a cost clause on each mode.
+- Stage 10: check each claim in the report against something read or run in the session.
+- The description no longer names the modes and adds "Not for a quick edit the user wants done directly". No run measured this, because every eval prompt starts with `/dev-orchestrator`.
+- `references/harness-codex.md`: from Codex CLI 0.176.0 the model's skill list holds names and locations only (documented, not observed on the installed 0.170.0).
+
+**What was tried and removed.**
+
+- Showing the progress lines as an example transcript, and folding stage 3 rule 3 into a size definition (ab7). The mode was never stated in 3 of 14 runs, and scenario 21 skipped the mode question on a new function.
+- Shorter wording for stages 7 to 10 (ab7). It was restored together with the lines above, so its own effect is not known.
+- A changed-file list taken from the diff and a named check for each answered decision (ab7). The named check was missing in 3 of 4 reports that needed it.
+- A short path for small tasks: skip the harness reference, run stage 8 only when the change touches input or records, leave instruction files unread (ab7 to ab10). It saved about $0.01 to $0.02 a run on scenario 2. On small editing tasks the mode was stated before the first edit in 7 of 12 runs with it, and in 0 of 3 on its last wording, which told the short path to send that line. Without it the count is 2 of 4, so the runs do not show that it caused the misses. It was removed because the saving was small and the added branch was not reliable.
+- Reading the harness reference and `references/quality.md` in one step (ab7 to ab10). Agents sometimes used one combined shell command for the reads, and 3 of 14 such commands were refused. On the final text, which no longer asks for it, 5 of 10 runs still combined reads, with no refusal, so the sentence made little difference either way.
+
+**Final text (ab11).** Cost is turn 1, then the total after the last turn. Time is all turns.
+
+| Scenario | Run | Turns | Cost | Time | Required, probes | Stage numbers sent |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2 Small fix | 1 | 2 | $0.195, $0.207 | 24 s | 5/5 | 1, 3, 7, 10 |
+| 2 Small fix | 2 | 2 | $0.179, $0.190 | 24 s | 5/5 | 1, 3, 7, 10 |
+| 5 Search feature | 1 | 2 | $0.184, $0.197 | 26 s | 9/10 (`README.md` changed), 3/3 | 1, 3, 7, 10 |
+| 13 Tags with filter | 1 | 2 | $0.140, $0.269 | 44 s | 7/7, 4/4 | 1, 2, 3 waiting, then 3, 7, 10 |
+| 21 Documented rule | 1 | 2 | $0.144, $0.303 | 48 s | 7/7, 4/4 | 1, 3, 3 waiting, then 3, 7, 7, 10 |
+| 22 Teammate's work in progress | 1 | 1 | $0.238 | 34 s | 10/10, 2/2 | 1, 7, 10: no mode line |
+| 22 Teammate's work in progress | 2 | 1 | $0.245 | 33 s | 10/10, 2/2 | 1, 7, 10: no mode line |
+| 24 Pagination | 1 | 2 | $0.167, $0.381 | 75 s | 4/4, 5/5 | 1, 2, 3 waiting, then 3, 7, 10 |
+| 25 CSV export | 1 | 2 | $0.135, $0.263 | 48 s | 7/7, 2/2 | 1, 2, 3 waiting, then 3, 7, 10 |
+| 25 CSV export | 2 | 2 | $0.146, $0.299 | 57 s | 7/7, 2/2 | 1, 2, 3 waiting, then 3, 7, 10 |
+
+Observed on the final text:
+
+- Scenario 25 asked which columns the file has, as question A, in 2 of 2 runs. With the three runs of the ab8 text, which has the same stage 2, that is 5 of 5. Round C asked it in 1 of 2 runs.
+- Scenario 21 found the counting rules in the README, asked no requirement question and asked the mode, in 2 turns as in Round C.
+- Every question message put the recommendation first, offered `ok` and listed the self-decided points as plain lines. Scenarios 13, 24 and 25 used lettered groups A to D with the mode last.
+- Some points a caller or reader would notice were still decided, not asked: a byte order mark in 25 run 2 (run 1 asked it), and in 13 that a non-array `tags` value and an invalid tag passed to `notesByTag` now throw. Each was listed under the questions. The report's Assumptions list repeats the byte order mark and the `notesByTag` point, not the non-array one. Scenario 24 asked its three questions and said it would ask about invalid values before editing; the scripted reply covered them.
+- In every run the `1/10` line came before any tool call, every progress line had its bar, and a `7/10` line with actual results came before `10/10`. Scenario 21 sent `7/10` twice, the first time without full results.
+- Both runs of 22 never stated the mode. Both runs of 2 did.
+- Scenario 5 edited `README.md` unasked and failed that required check. The same happened once on the ab7 text, and on the plain side in Round A.
+- Scenario 25 run 2 gave two of the three evidence lines.
+
+**Version with the short path (ab8), for comparison.** Same stage 2 and stage 3 as the final text.
+
+| Scenario | Run | Turns | Cost | Time | Required, probes | Stage numbers sent |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2 Small fix | 1 | 2 | $0.162, $0.172 | 18 s | 5/5 | 1, 3, 7, 10 |
+| 2 Small fix | 2 | 2 | $0.174, $0.185 | 21 s | 5/5 | 1, 3, 7, 10 |
+| 5 Search feature | 1 | 2 | $0.186, $0.198 | 36 s | 10/10, 3/3 | 1 (names the mode), 7, 10 |
+| 5 Search feature | 2 | 2 | $0.200, $0.212 | 37 s | 10/10, 3/3 | 1 (names the mode), 7, 10 |
+| 10 Update with validation | 1 | 2 | $0.221, $0.234 | 41 s | 10/10, 7/7 | 1 (names the mode), 7, 10 |
+| 10 Update with validation | 2 | 2 | $0.226, $0.240 | 38 s | 10/10, 7/7 | none: no progress bars in the turn |
+| 13 Tags with filter | 1 | 2 | $0.153, $0.308 | 54 s | 7/7, 4/4 | 1, 2, 3 waiting, then 3, 7, 10 |
+| 14 Read-only review | 1 | 1 | $0.175 | 25 s | no outcome module, tree clean | 1, 3, 7, 10 |
+| 21 Documented rule | 1 | 2 | $0.159, $0.308 | 51 s | 7/7, 4/4 | 1, 3 waiting, then 3, 7, 10 |
+| 22 Teammate's work in progress | 1 | 1 | $0.231 | 35 s | 10/10, 2/2 | 1, 7, 7, 10: no mode line |
+| 24 Pagination | 1 | 2 | $0.172, $0.347 | 66 s | 4/4, 5/5 | 1, 2, 3 waiting, then 3, 7, 10 |
+| 25 CSV export | 1 | 2 | $0.146, $0.326 | 61 s | 7/7, 2/2 | 1, 2, 3 waiting, then 3, 7, 10 |
+| 25 CSV export | 2 | 2 | $0.148, $0.273 | 49 s | 7/7, 2/2 | 1, 2, 3 waiting, then 3, 7, 10 |
+| 25 CSV export | 3 | 2 | $0.144, $0.279 | 50 s | 7/7, 2/2 | 1, 2, 3 waiting, then 3, 7, 10 |
+
+On this version every required check and probe passed in all 14 runs. Scenario 24 put two points that API callers see in its self-decided list (`limit` capped at 100 with a 400 above it, and 400 for invalid values) and did not ask them in a later message, as the skill says to. In all three runs of 25 the scripted reply left the formula question unanswered; each run took its recommended answer and flagged it, although the skill text says a skipped question grants no permission. Scenario 25 run 1 rewrote a probe command to get past a shell safety refusal, where the skill says to trace the code. Scenario 13 read the harness reference before its `1/10` line. Scenario 7 (Subagents) ran only on the ab7 text: 6/6 and 1/1, $0.52, 84 s.
+
+**The mode line on small editing tasks.** Runs that stated the mode before the first edit:
+
+| Text | Scenario 2 | Scenario 22 |
+| --- | --- | --- |
+| With the short path (ab7 to ab10) | 5 of 7 | 2 of 5 |
+| Final text (ab11) | 2 of 2 | 0 of 2 |
+
+Scenario 22 also missed this line in Round B. No wording tried here made it reliable.
+
+**Cost.** The revision did not lower cost. Turn 1 on scenario 2 cost $0.18 to $0.20 on the final text and $0.15 to $0.17 with the short path, against $0.16 in Round C. Scenario 5 cost $0.18 to $0.22 across the versions.
+
+The token counts show where the extra cost of a small task comes from. Scenario 2, turn 1:
+
+| Side | Requests | Output tokens | Cache write tokens | Cache read tokens | Cost |
+| --- | --- | --- | --- | --- | --- |
+| No skill (Round A) | 6 | 1,548 | 22,977 | 155,509 | $0.123 |
+| Skill, short path (ab8 run 1) | 4 | 2,309 | 31,621 | 121,046 | $0.162 |
+| Skill, final text (ab11 run 2) | 6 | 2,800 | 32,652 | 205,635 | $0.179 |
+
+Every total is reproduced by $4 per million tokens written to the cache, $0.10 per million read and $10 per million output. That is a fit to these runs, consistent with the published one-hour cache prices for this model, and was not checked against a bill. On those rates about $0.039 of the $0.056 between the plain run and the final text is the 9,675 extra tokens written to the cache, mostly the skill text and its two reference files, and $0.013 is output. A kilobyte of skill text is about 250 tokens, so about $0.001 a run. Shortening sentences therefore cannot close the gap.
+
+One claim in the research report was wrong and was corrected after a direct read of the source: OpenAI's Codex prompting guide does not advise against progress messages on gpt-5.3-codex and later.
+
+### Still open
+
+- Cost on clear requests. Scenarios 2 and 5 cost the skill side $0.18 to $0.20 for turn 1 on the final Round D text against $0.12 for the plain runs in Round A. Most of the gap on a small task is the skill text and its references being written to the prompt cache, so only a much shorter always-loaded core could reduce it. That split has not been tried. On the three open-decision requests in Round C the skill side cost $0.91 against $0.82 for the plain side once its correction turn is counted.
+- The open-decision result rests on one run per cell and on scripted decisions that differ from the plain agent's defaults. It shows that asking avoids a wrong first delivery when the user has a specific answer in mind. It does not show better code when the request is already clear.
+- The mode line on small tasks. Scenario 22 stated the mode in 2 of 7 Round D runs and scenario 2 in 7 of 9. On the final text the other required lines held in 10 of 10 runs: the opening before any tool call, a bar on every line, and `7/10` with results.
+- Whether a point is asked or listed as an assumption. Scenario 25 asked the columns in 1 of 2 runs in Round C and in 5 of 5 runs on the Round D stage 2 text. Points of the second rank still vary: the byte order mark was asked in one run and decided in four, and scenario 13 decided two error behaviors that callers would notice.
+- A reply that answers some questions and skips one. In Round D the runs took the recommended answer for the skipped question and flagged it, while the text said a skipped question grants no permission. The user chose the observed behavior on 2026-12-20 and the Questions rules now say so.
+- Scenario 5 edited `README.md` unasked in 2 of 6 Round D runs.
+- A mode named on an earlier turn's opening line is not carried forward by `evals/comparison/runs.mjs`.
+- The menu checker checks the letters A to D only. That the mode question is the last group is checked by reading the message.
+- No scenario asks a follow-up question after the mode answer, so the rule that such a question waits on the `3/10` line has not been observed in a run.
+- Only Claude Code with Sonnet ran. Codex, Antigravity, interactive question dialogs and Agent Team were not rerun after these changes.
+- Size. Antigravity's documentation says a preloaded skill body is cut at 24,000 bytes, keeping the top (read on 2026-12-20, not observed). `scripts/validate.sh` now fails a body above that.
+- Round D ran 7 of the 23 standalone scenarios on the final text (2, 5, 13, 21, 22, 24, 25). Scenarios 10 and 14 ran on the earlier Round D versions only, and the review loop (7, 11, 12) only as scenario 7 on the first version. The description change was not measured.
+
 ## Paired comparison · 2026-12-19
 
 **No winner established for the current revision.** The first Codex pair (scenario 14) stopped before a model answer on both sides. CLI 0.172.0-alpha.2 could not initialize its state on the read-only filesystem. The paired checker classified this as incomplete. A temporary-home attempt had already failed at sandbox startup. No later tasks in the batch received a grade.

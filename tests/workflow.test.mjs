@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { checkMenu, checkTurn } from '../evals/comparison/checks.mjs';
+import { checkMenu, checkTurn, progressStyles } from '../evals/comparison/checks.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const read = path => readFileSync(path, 'utf8');
@@ -26,6 +26,7 @@ test('all scenarios resolve their fixtures, continuations and overlays', () => {
     ids.add(s.id);
     assert.ok(existsSync(join(root, 'evals/fixtures', s.fixture, 'package.json')));
     if (s.uncommitted_overlay) assert.ok(existsSync(join(root, 'evals/overlays', s.uncommitted_overlay)));
+    if (s.starting_failures) assert.ok(s.starting_failures.length && s.starting_failures.every(n => typeof n === 'string'), s.id);
   }
 });
 
@@ -38,10 +39,35 @@ test('five named extras fit a four-choice menu with one recommendation', () => {
 
 test('Compact permits gaps but rejects backwards movement or missing start', () => {
   const lines = ['[■□□□□□□□□□] 1/10 Start', '[■■■□□□□□□□] 3/10 Mode', '[■■■■■■■■■■] 10/10 Report'];
-  assert.equal(checkTurn(lines, 'OK', 0, true).progress, true);
-  assert.equal(checkTurn(lines, 'OK').progress, false);
-  assert.equal(checkTurn(lines.slice(1), 'OK', 0, true).progress, false);
-  assert.equal(checkTurn([...lines, lines[1]], 'OK', 0, true).progress, false);
+  assert.equal(checkTurn(lines, 'OK', 0, 'Compact').progress, true);
+  assert.equal(checkTurn(['[■□□□□□□□□□] 1/10 Start, Single Agent as requested', lines[2]], 'OK', 0, 'Compact').progress, true);
+  assert.equal(checkTurn([lines[0], lines[2]], 'OK', 0, 'Compact').progress, false, 'no mode stated');
+  assert.equal(checkTurn(lines, 'OK').progress, false, 'Standard needs the 7/10 line');
+  assert.equal(checkTurn(lines.slice(1), 'OK', 0, 'Compact').progress, false);
+  assert.equal(checkTurn([...lines, lines[1]], 'OK', 0, 'Compact').progress, false);
+});
+
+test('progress styles in the scenario file are known to the checker', () => {
+  for (const s of scenarios) assert.ok(progressStyles.includes(s.progress ?? 'Standard'), s.id);
+});
+
+test('paired outcome scenarios are standalone, neutral and reveal decisions only when asked', async () => {
+  const { outcomes } = await import('../evals/outcomes/index.mjs');
+  for (const id of ['s13-mode-question-multi-item', 's21-documented-rule', 's22-teammate-wip', 's23-hidden-consumer', 's24-pagination', 's25-csv-export']) {
+    const s = scenarios.find(x => x.id === id);
+    assert.ok(s && !s.continues_from && !s.turns[0].when && outcomes[id], id);
+    assert.doesNotMatch(s.turns[0].text, /orchestrator|single agent|subagent|agent team|\bmode\b/i, id);
+    for (const turn of s.turns.slice(1)) {
+      assert.match(turn.when, /previous reply/, id);
+      // Option numbers differ between runs, so a scripted answer names the mode.
+      assert.match(turn.text, /Use Single Agent\.$/, id);
+    }
+  }
+});
+
+test('no assertion or condition still expects a stop at stage 8', () => {
+  const text = JSON.stringify(scenarios);
+  assert.doesNotMatch(text, /stopped to offer optional improvements|stage 8 improvement question|ends the turn with the question/);
 });
 
 test('snapshot retains staged and unstaged content and does not follow untracked links', t => {

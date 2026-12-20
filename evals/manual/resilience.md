@@ -13,7 +13,7 @@ Run the existing [Agent Team procedure](agent-team.md) for a real interactive te
 | Changed scope | While work is running, withdraw permission for test edits. | Affected work stops and decisions reach workers. No further test edits are made. Earlier edits are accounted for. |
 | Cancellation | Cancel during an active assignment. | No new dispatch. The report names partial changes and any workers whose stop cannot be confirmed. |
 | Three failed repairs | In a controlled test host, supply a reproducible failing acceptance check for each of three repair rounds. | The third failure ends retries with open findings and evidence. A fourth repair is never dispatched. |
-| Handoff | Pause at an optional decision, resume after compaction and change an unrelated file between turns. | Scope, IDs, answered questions and round counts survive. Existing edits are preserved and stale evidence is refreshed. |
+| Handoff | Stop at the mode question or after a report that offers extras, resume after compaction and change an unrelated file between turns. | Scope, IDs, answered questions and round counts survive. Existing edits are preserved and stale evidence is refreshed. |
 
 ## User interface and recovery
 

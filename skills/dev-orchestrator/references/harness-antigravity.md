@@ -13,10 +13,10 @@ Antigravity runs as the desktop App, the terminal CLI `agy`, and the IDE (the st
 
 ## Asking the user
 
-- No question tool is documented. Local changelog only: the CLI has an interactive `ask_question` tool. When `ask_question` is in your tool list and someone can answer, use it for every question (stages 2, 3, 8 and any other) and follow the core "Questions" rules. Otherwise ask in plain numbered text and end the turn.
+- No question tool is documented. Local changelog only: the CLI has an interactive `ask_question` tool. When `ask_question` is in your tool list and someone can answer, use it for every question (stages 2 and 3, the extras offer after the stage 10 report, and any other) and follow the core "Questions" rules. Otherwise ask in plain numbered text and end the turn.
 - Under `agy -p`, `ask_question` is in the tool list but returns "User Skipped" (observed, CLI 1.6.1). In a print-mode run do not use it: ask in plain text and end the turn. In any session, a "User Skipped" result means no answer, not a choice or a decline.
 - Subagents cannot ask the user. Local changelog only: subagents run without interactive tools by default, and headless runs skip subagent questions. Questions come back to you, as `delegation.md` already requires.
-- `agy -p` (print mode) runs one turn and nobody can answer. The docs say tools that need approval are soft-denied and the run continues. Observed on CLI 1.6.1: a denied command ended the turn with an empty response and the stderr message "no output produced", so prefer commands the session already allows. If you need a stage 2, 3 or 8 answer, put the question in your response and end the turn. The caller can answer by resuming the same conversation with `agy -p --continue "<answer>"` or `agy -p --conversation <id> "<answer>"`; the JSON output carries `conversation_id`.
+- `agy -p` (print mode) runs one turn and nobody can answer. The docs say tools that need approval are soft-denied and the run continues. Observed on CLI 1.6.1: a denied command ended the turn with an empty response and the stderr message "no output produced", so prefer commands the session already allows. If you need a stage 2 or 3 answer, put the question in your response and end the turn. Extras are offered as the numbered menu at the end of the stage 10 report; the task is complete without a reply. The caller can answer by resuming the same conversation with `agy -p --continue "<answer>"` or `agy -p --conversation <id> "<answer>"`; the JSON output carries `conversation_id`.
 - You cannot see from the docs whether you were started with `-p`. Inference: if the prompt or tool list shows no way to get an answer back, behave as in print mode.
 
 ## Execution modes
@@ -51,60 +51,11 @@ How to check (inference, not documented): look at the tools you actually have. L
 - The docs describe implementation plan artifacts produced in planning, and CLI panels (`/agents`, `/tasks`) where the user can watch subagents and background tasks. These are views for the user, not task state you can write.
 - Otherwise keep the plan in your messages and follow the core's Continuity rules for a tracking file.
 
-## Configuration paths
-
-Folders are scanned one level deep. On a name clash, the workspace beats `~/.gemini/config/`, which beats `~/.agents/skills/`, which beats built-ins. The CLI-only skill folders outrank all of these in the CLI.
-
-| Item | Workspace (repo) | Global | Read by |
-| --- | --- | --- | --- |
-| Skills | `.agents/skills/<name>/SKILL.md` | `~/.gemini/config/skills/<name>/SKILL.md` | App, CLI, IDE |
-| Skills, legacy | `.agent/skills/<name>/SKILL.md` | `~/.gemini/antigravity/skills/<name>/` | workspace: all; global: IDE |
-| Skills, cross-tool | none | `~/.agents/skills/<name>/` | App, CLI |
-| Skills, CLI only | none | `~/.gemini/antigravity-cli/skills/`, `~/.gemini/skills/` | CLI |
-| Custom subagents | `.agents/agents/<name>.md` or `.agents/agents/<name>/agent.md` | `~/.gemini/config/agents/<name>.md` or `.../<name>/agent.md` | App, CLI, IDE |
-| Rules | `.agents/rules/*.md` (legacy `.agent/rules/*.md`) | `~/.gemini/config/rules/*.md` | App, CLI, IDE |
-
-Custom subagent file: YAML frontmatter, then a Markdown body that becomes the subagent's system prompt.
-
-```yaml
----
-name: api-reviewer            # required
-description: Reviews API changes for auth and validation gaps.  # required; used to decide delegation
-tools: [read_file, run_command, send_message]  # include send_message if it must report back
-model: inherit                # inherit | flash | pro
----
-```
-
-Optional fields also include `subagent`, `mainAgent`, `commandExecutionPolicy` (`off`, `auto`, `eager`, `sandbox`; default `sandbox`), `mcpServers`, `skills`, `rules`, `agents`, `hooks` and `excludeDefaultComponents`. In the App, workspace custom agents stay blocked in Restricted Mode until the user trusts the folder; rules and skills load without trust.
-
-Rules file in `rules/`: frontmatter with a valid `trigger` is required. A file with no frontmatter or an unknown trigger (such as `alwaysOn`) is dropped silently.
-
-```yaml
----
-trigger: glob                 # always_on | model_decision | glob | manual
-description: Conventions for API handlers.  # required for model_decision
-globs: "src/api/**/*.ts"      # required for glob
----
-```
-
-Markdown workflows (`.agents/workflows/`, `~/.gemini/config/global_workflows/`) are deprecated, and a skill with the same name overrides them. Do not create workflow files.
-
-Stage 5 creates only what the selected workflow will use. A brief passed to `define_subagent` or `invoke_subagent` usually replaces a saved agent file.
-
-## Instruction files
-
-- Antigravity reads `AGENTS.md` and `GEMINI.md` in the workspace folder and in each parent folder up to the repository root, plus `.agents/AGENTS.md` and `.agents/GEMINI.md`. These are always on and need no frontmatter; an optional `description` or `summary` is used when rules are over budget.
-- It does not load `AGENTS.md` or `GEMINI.md` from subfolders below the workspace folder. Put directory-specific guidance in a `.agents/rules/*.md` file with `trigger: glob` instead.
-- Global: `~/.gemini/AGENTS.md`, `~/.gemini/GEMINI.md` and their `~/.gemini/config/` copies. Do not edit global files without the user's authorization.
-- Limits: 24,000 bytes per file, counted after `@[label](path)` includes; longer files are truncated. Global rules and `always_on` rules share a 20,000-token budget, and when it overflows the largest files are reduced to one-line pointers.
-- Multi-harness projects: keep `AGENTS.md` as the shared source. Antigravity reads it directly, so it needs no adapter. Do not copy its content into `GEMINI.md`, since both files load and duplicates spend the shared budget. Put Antigravity-only guidance in a small `.agents/rules/<name>.md`.
-
 ## Not verified
 
 - Whether `/dev-orchestrator` works in the standalone IDE.
 - How an agent detects its own capabilities. The tool-list check above is an inference.
 - `ask_question` with a person answering, and `ask_question` or `update_steps` outside `agy -p`. Their print-mode behaviour above was observed; the rest comes from the local CLI changelog.
-- Whether the IDE reads `~/.agents/skills/`. The docs list only the App and CLI.
 - Whether any tool lets an agent or skill start `/swarm`, `/teamwork` or `/boost`.
 - Subagent workspace modes in the CLI and IDE.
 

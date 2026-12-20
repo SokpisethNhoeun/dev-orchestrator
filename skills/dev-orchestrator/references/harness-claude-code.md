@@ -12,9 +12,9 @@ Verified against Claude Code 2.1.352 documentation on 2026-12-19, and by live `c
 
 ## Asking the user
 
-- `AskUserQuestion` is the tool for every question (stages 2, 3, 8 and any other) when it is in your tool list. It shows clickable options and always adds an `Other` row for free text. Follow the core "Questions" rules: two to four options, the recommended one first and marked, short labels with the explanation in the description.
+- `AskUserQuestion` is the tool for every question (stages 2 and 3, the extras offer after the stage 10 report, and any other) when it is in your tool list. It shows clickable options and always adds an `Other` row for free text. Follow the core "Questions" rules: two to four options, the recommended one first and marked, short labels with the explanation in the description.
 - For stage 3, offer only the modes this session can run as options, and name each unavailable mode and its reason in the question text.
-- For stage 8, use the tool's multi-select if the schema offers it, and include an option to finish without extras. Read parameter names and limits from the tool schema.
+- For the extras offer, send the stage 10 report as a message first and call the tool after it, as the core asks, so the user can read the report before choosing. Use the tool's multi-select if the schema offers it, and include an option to finish without extras. The task is already complete, so the offer does not hold the report back. Read parameter names and limits from the tool schema.
 - No one can answer in these cases: a `claude -p` or Agent SDK run without a permission host, `--permission-mode dontAsk`, `--permission-prompts none`, or the `permissions.denyInsteadOfPrompting` setting. In those runs `AskUserQuestion` is denied or removed; in `claude -p` runs it was absent from the tool list (observed, 2.1.352). Do not call it; end the turn with the question as plain text, with numbered options, and do no work that depends on the answer.
 
 ## Execution modes
@@ -55,35 +55,8 @@ Verified against Claude Code 2.1.352 documentation on 2026-12-19, and by live `c
 - A subagent has them only when your session has them.
 - If they are absent, keep the plan and status in your messages and follow the core's Continuity rules. Do not create a tracking file just to replace them.
 
-## Configuration paths
-
-| Item | Project scope | User scope |
-| --- | --- | --- |
-| Skill | `.claude/skills/<name>/SKILL.md` | `~/.claude/skills/<name>/SKILL.md` |
-| Custom subagent | `.claude/agents/<name>.md` | `~/.claude/agents/<name>.md` |
-| Rules | `.claude/rules/**/*.md` | `~/.claude/rules/` (or `$CLAUDE_CONFIG_DIR/rules/` when set) |
-| Instructions | `./CLAUDE.md` or `./.claude/CLAUDE.md`; personal `./CLAUDE.local.md` | `~/.claude/CLAUDE.md` (or `$CLAUDE_CONFIG_DIR/CLAUDE.md` when set) |
-
-- Custom subagent file: YAML frontmatter, then the system prompt as the body. Required: `name` (max 256 characters, no `:`) and `description` (when to delegate to it). Useful optional fields, all camelCase: `tools`, `disallowedTools`, `model` (`sonnet`, `opus`, `haiku`, a full model ID, or `inherit`), `effort`, `isolation: worktree`, `permissionMode`, `maxTurns`, `skills`, `background`, `omitClaudeMd`.
-- New or edited files in `.claude/skills/` and `.claude/agents/` are picked up in the running session. If a new skill does not appear, the user can run `/reload-skills`.
-- A teammate spawned from a custom agent definition gets its `tools` and `model`, but not its `skills`.
-- Rules files accept one frontmatter field, `paths`. Skills follow the Agent Skills format; fields beyond `name`, `description`, `license`, `compatibility`, `metadata` and `allowed-tools` work only in Claude Code.
-- Stage 5 reminder: create only what the selected workflow will use. An inline brief in the `Agent` call usually replaces a saved agent file.
-
-## Instruction files
-
-- Claude Code concatenates, in order: managed `CLAUDE.md`, user `~/.claude/CLAUDE.md`, then every `CLAUDE.md` and `CLAUDE.local.md` from the top ancestor directory down to the working directory. Files in subdirectories load only when Claude reads or edits a file there.
-- `@path` imports expand inside these files. Paths resolve from the importing file, up to four hops deep, and are ignored inside code spans and code blocks. Imports from outside the project need the user's one-time approval.
-- Rules in `.claude/rules/` without frontmatter load at launch. A rule with `paths:` frontmatter (a YAML list of globs relative to the folder that contains `.claude`) loads only when Claude reads or edits a matching file. Put area-specific guidance there instead of in CLAUDE.md.
-- AGENTS.md is read natively, but only when there is no `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` in the working directory or above it. The user-level `~/.claude/CLAUDE.md` and rules do not count. Creating a project CLAUDE.md without an import therefore stops AGENTS.md from loading.
-- To load both CLAUDE.md and AGENTS.md without an import, the user can set **Project instructions** to `claude-md-and-agents-md` in `/config`. That is a user setting, so prefer the import for a project.
-- Keep each file under about 200 lines; imports do not reduce context cost.
-- Multi-harness projects (stage 9): keep shared guidance in `AGENTS.md` only. Make `CLAUDE.md` start with the line `@AGENTS.md` and hold nothing but Claude Code specific notes below it. Claude Code does not load an AGENTS.md twice. Point `GEMINI.md` at the same source in the way the Antigravity harness file describes. Prefer the import to a symlink: the Edit and Write tools refuse to write through a symlink, and symlinks break on many Windows checkouts.
-- When updating instructions, edit `AGENTS.md` for shared facts, `CLAUDE.md` for Claude-only facts, and a path-scoped rule for facts that apply to one area.
-
 ## Not verified
 
-- Whether `~/.claude/skills/` and `~/.claude/agents/` move to `$CLAUDE_CONFIG_DIR` when that variable is set. The docs confirm only CLAUDE.md, rules, settings, history and plugins. Inference: check `$CLAUDE_CONFIG_DIR/skills` first when the variable is set.
 - A documented way to detect, from inside a session, that agent teams are enabled. The check above is an inference.
 - The limits on how many questions and options one `AskUserQuestion` call accepts.
 - The exact result of calling `AskUserQuestion` in a session where it is listed but no one can answer. In plain `claude -p` runs the question does not arise, because the tool was absent from the tool list (observed, 2.1.352).

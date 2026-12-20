@@ -7,15 +7,19 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { checkMenu, checkTurn } from '../evals/comparison/checks.mjs';
 
-const options = "1. **Finish (Recommended)**\n2. Add validation";
-const waiting = "[■■■■■■■■□□] 8/10 Improvements: waiting for your choice";
+const options = "1. **Subagents (Recommended)**\n2. Single Agent";
+const waiting = "[■□□□□□□□□□] 1/10 Understand\n[■■■□□□□□□□] 3/10 Choose mode: waiting for your choice";
+const line = (n, name = 'Stage') => '[' + '■'.repeat(n) + '□'.repeat(10 - n) + '] ' + n + '/10 ' + name;
+const lines = (...stages) => stages.map(n => line(n));
+const extras = 'E1 — Fix listOpen. Small.\nE2 — Add due dates. Medium.\n' +
+  '1. Apply E1 (Recommended)\n2. Apply E1 and E2\n3. Finish without extras';
 
 test('checks final answers independently of an earlier recommended choice', () => {
-  const turn = checkTurn([waiting, options], 'Waiting for your choice', 7);
+  const turn = checkTurn([waiting, options], 'Waiting for your choice');
   assert.equal(turn.menu, false);
   assert.equal(turn.waiting, true);
   assert.equal(turn.progress, true);
-  assert.equal(checkTurn([waiting, options], options, 7).menu, true);
+  assert.equal(checkTurn([waiting, options], options).menu, true);
 });
 
 test('grouped answers restart numbering and retain each recommendation', () => {
@@ -27,6 +31,22 @@ test('grouped answers restart numbering and retain each recommendation', () => {
   assert.equal(checkTurn([grouped], options, 1).menu, false);
 });
 
+test('three requirement groups plus the mode group pass; five groups or disordered headings fail', () => {
+  const group = (letter, question) => letter + '. ' + question + '\n1. Yes (Recommended)\n2. No';
+  const four = ['A', 'B', 'C', 'D'].map(l => group(l, 'Question ' + l)).join('\n');
+  const wait = [line(1), line(2, 'Clarify'), line(3, 'Choose mode: waiting for your choice')];
+  assert.equal(checkMenu(four, 4), true);
+  assert.deepEqual([checkTurn(wait, four).menu, checkTurn(wait, four).waiting], [true, true]);
+  const three = ['A', 'B', 'C'].map(l => group(l, 'Question ' + l)).join('\n');
+  assert.equal(checkTurn(wait, three).menu, true, 'two requirement questions plus the mode');
+  const five = ['A', 'B', 'C', 'D', 'E'].map(l => group(l, 'Question ' + l)).join('\n');
+  assert.equal(checkMenu(five, 5), false);
+  assert.equal(checkTurn(wait, five).menu, false);
+  const disordered = ['A', 'C', 'B', 'D'].map(l => group(l, 'Question ' + l)).join('\n');
+  assert.equal(checkMenu(disordered, 4), false);
+  assert.equal(checkMenu(four.replace('D.', 'E.'), 4), false);
+});
+
 test('rejects a missing, duplicate or misplaced recommendation and numbering gaps', () => {
   for (const bad of ['1. A\n2. B', '1. A\n2. B (Recommended)', options + ' (Recommended)',
     '1. A (Recommended)\n3. B', '1. A (Recommended)', '1. (Recommended)\n2. B']) {
@@ -35,17 +55,94 @@ test('rejects a missing, duplicate or misplaced recommendation and numbering gap
 });
 
 test('acknowledgement is not a usable final choice', () => {
-  assert.equal(checkTurn([waiting], '{"accepted":true}', 7).menu, false);
+  assert.equal(checkTurn([waiting], '{"accepted":true}').menu, false);
 });
 
-test('stage loops can repeat, but gaps, regressions and wrong bars fail', () => {
-  const done = ['[■■■■■■■■□□] 8/10 Improvements', '[■■■■■■■■■□] 9/10 Update instructions', '[■■■■■■■■■■] 10/10 Report'];
-  assert.equal(checkTurn(done, done[2], 8).progress, true);
-  assert.equal(checkTurn(done, done[2], 8).menu, null);
-  assert.equal(checkTurn(done, done[2], 6).progress, false);
-  assert.equal(checkTurn([done[1]], 'Done', 8).progress, false);
-  assert.equal(checkTurn(done, done[2], 9).progress, false);
-  assert.equal(checkTurn(['[■□□□□□□□□□] 2/10 Clarify'], '', 1).progress, false);
+test('Standard requires the opening, mode, verification and report lines but allows gaps', () => {
+  assert.equal(checkTurn(lines(1, 3, 7, 10), 'Done').progress, true);
+  assert.equal(checkTurn([lines(1, 3).join('\n'), ...lines(6, 7, 7, 10)], 'Done').progress, true);
+  assert.equal(checkTurn(lines(1, 7, 10), 'Done').progress, false, 'no mode stated anywhere');
+  const named = [line(1, 'Understand: fix countOpen, in Single Agent mode as you asked'), ...lines(7, 10)];
+  assert.equal(checkTurn(named, 'Done').progress, true, 'the opening names the requested mode');
+  const vague = [line(1, 'Understand: fix countOpen with a single agent'), ...lines(7, 10)];
+  assert.equal(checkTurn(vague, 'Done').progress, false, 'only the exact mode names count');
+  assert.equal(checkTurn(lines(1, 3, 10), 'Done').progress, false, 'no verification line');
+  assert.equal(checkTurn(lines(1, 3, 6, 9, 10), 'Done').progress, false, 'stage 9 before 7');
+  assert.equal(checkTurn(lines(3, 7, 10), 'Done').progress, false, 'no opening');
+  assert.equal(checkTurn(['Reading files first', ...lines(1, 3, 7, 10)], 'Done').progress, false, 'opening not first');
+  assert.equal(checkTurn(lines(1, 3, 7, 6, 10), 'Done').progress, false, 'backwards');
+  assert.equal(checkTurn([...lines(1, 3, 7), '[■■■■■■■■□□] 10/10 Report'], 'Done').progress, false, 'wrong bar');
+  assert.equal(checkTurn(lines(1, 3, 7, 10), 'Done').menu, null);
+  assert.equal(checkTurn(lines(1, 3, 7, 10), 'Done').waiting, null);
+});
+
+test('Detailed requires every line; Compact keeps only opening, mode, waits and report', () => {
+  const all = lines(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+  assert.equal(checkTurn(all, 'Done', 0, 'Detailed').progress, true);
+  assert.equal(checkTurn(lines(1, 3, 7, 10), 'Done', 0, 'Detailed').progress, false);
+  assert.equal(checkTurn(lines(1, 3, 10), 'Done', 0, 'Compact').progress, true);
+  const named = [line(1, 'Understand, Single Agent'), line(10)];
+  assert.equal(checkTurn(named, 'Done', 0, 'Compact').progress, true);
+  assert.equal(checkTurn(lines(1, 10), 'Done', 0, 'Compact').progress, false, 'no mode');
+  assert.equal(checkTurn(lines(1, 3, 7, 10), 'Done', 0, 'Compact').progress, false, 'Compact drops 7/10');
+  assert.equal(checkTurn(lines(1, 3, 6, 10), 'Done', 0, 'Compact').progress, false, 'optional line');
+  const waits = [line(1), line(2, 'Clarify'), line(3, 'Choose mode: waiting for your choice')];
+  assert.equal(checkTurn(waits, options, 0, 'Compact').progress, false, 'a 2/10 line without a wait is optional');
+  assert.equal(checkTurn([line(1), waits[2]], options, 0, 'Compact').progress, true);
+  assert.equal(checkTurn(lines(1, 10), 'Done').progress, false);
+  assert.throws(() => checkTurn(all, 'Done', 0, 'Verbose'));
+});
+
+test('10/10 is sent once per report and never waits', () => {
+  assert.equal(checkTurn(lines(1, 3, 7, 10, 10), 'Done').progress, false);
+  const waitsFirst = [...lines(1, 3, 7), line(10, 'Report: waiting for your choice'), line(10, 'Report')];
+  assert.equal(checkTurn(waitsFirst, 'Done').progress, false);
+});
+
+test('extras picked through a question tool restart at 8 in the same turn', () => {
+  const turn = [...lines(1, 3, 7), line(10, 'Report'), extras, line(8, 'Improvements'), line(10, 'Report')];
+  const result = checkTurn(turn, 'Implemented E1. Done.');
+  assert.deepEqual([result.progress, result.menu], [true, null]);
+  assert.equal(checkTurn([...lines(1, 3, 7, 10, 7, 10)], 'Done').progress, false, 'only 8 may follow a report');
+  assert.equal(checkTurn([...lines(1, 3, 7, 8, 10)], 'Done').progress, true);
+});
+
+test('a finished report offers extras without waiting and the menu includes finishing', () => {
+  const report = [...lines(1, 3, 7), line(10, 'Report')];
+  const turn = checkTurn(report, 'Report\n' + extras);
+  assert.deepEqual([turn.progress, turn.waiting, turn.menu], [true, null, true]);
+  const waits = checkTurn([...lines(1, 3, 7), line(10, 'Report: waiting for your choice')], extras);
+  assert.equal(waits.progress, false);
+  assert.equal(checkTurn(report, extras.replace('Finish without extras', 'Apply all')).menu, false);
+});
+
+test('extras no longer stop a turn at stage 8', () => {
+  const stops = checkTurn([...lines(1, 3, 7), line(8, 'Improvements: waiting for your choice')], extras);
+  assert.equal(stops.progress, false);
+  assert.equal(stops.waiting, true);
+});
+
+test('a follow-up after the report restarts at 8 for extras or at 1 for a new task', () => {
+  assert.equal(checkTurn(lines(8, 9, 10), 'Done', 10).progress, true);
+  assert.equal(checkTurn(lines(8, 10), 'Done', 10).progress, true);
+  assert.equal(checkTurn(lines(7, 10), 'Done', 10).progress, false);
+  assert.equal(checkTurn(lines(1, 3, 7, 10), 'Done', 10).progress, true);
+  assert.equal(checkTurn(lines(1, 10), 'Done', 10).progress, false);
+  const custom = checkTurn([line(8, 'Improvements: waiting for your choice')], options, 10);
+  assert.deepEqual([custom.progress, custom.waiting, custom.menu], [true, true, true]);
+  assert.equal(checkTurn([line(10, 'Report: waiting for your choice')], options, 10).progress, false,
+    'missing IDs are asked at 8/10');
+  const again = checkTurn([line(8, 'Improvements: waiting for your choice')], options, 8);
+  assert.deepEqual([again.progress, again.waiting], [true, true]);
+});
+
+test('a turn continues from the stage where the previous one waited', () => {
+  assert.equal(checkTurn(lines(3, 6, 7, 10), 'Done', 3).progress, true);
+  assert.equal(checkTurn(lines(2, 3, 7, 10), 'Done', 2).progress, true);
+  assert.equal(checkTurn(lines(2, 7, 10), 'Done', 2).progress, false);
+  assert.equal(checkTurn(lines(1, 3, 7, 10), 'Done', 3).progress, false);
+  const stalled = checkTurn(lines(1, 3, 7), 'Something went wrong');
+  assert.deepEqual([stalled.progress, stalled.waiting, stalled.menu], [true, false, false]);
 });
 
 function fixture(t, names = ['s2-mode-choice', 's2-mode-choice']) {

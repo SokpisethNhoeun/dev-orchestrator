@@ -1,6 +1,6 @@
 # Codex
 
-Verified against Codex documentation and source (CLI 0.170.0 locally, 0.179.0 latest) on 2026-12-19, and by live `codex exec` runs on CLI 0.170.0 on 2026-12-19, including Single Agent and Subagents runs. Orca interactive choices checked with a user on 2026-12-19.
+Verified against Codex documentation and source (CLI 0.170.0 locally, 0.179.0 latest) on 2026-12-19, and by live `codex exec` runs on CLI 0.170.0 on 2026-12-19, including Single Agent and Subagents runs. Orca interactive choices checked with a user on 2026-12-19. Rechecked on 2026-12-20: the skill list and implicit selection against the build-skills page (latest CLI still 0.179.0), and progress updates against the Codex prompting guide (developers.openai.com/cookbook/examples/gpt-5/codex_prompting_guide), which found nothing to change; everything else stands from the 2026-12-19 check.
 When this file and the current session disagree, trust what the session shows: your tool list, tool descriptions and tool errors.
 
 Claims marked "(source)" come from the openai/codex source code, not the documentation. Claims marked "(inference)" are conclusions drawn from documented or source facts and were not observed directly. Claims marked "(observed)" come from those live runs.
@@ -8,7 +8,7 @@ Claims marked "(source)" come from the openai/codex source code, not the documen
 ## Invocation
 
 - The user invokes the skill by mentioning it: `$dev-orchestrator <task>`. They can also pick it from the `/skills` picker, which inserts the skill so their next message follows it.
-- Codex may also select the skill implicitly when the request matches it, unless `agents/openai.yaml` sets `policy.allow_implicit_invocation: false`.
+- Codex may also select the skill implicitly when the request matches it, unless `agents/openai.yaml` sets `policy.allow_implicit_invocation: false`. From CLI 0.176.0 the model's initial skill list holds only names and locations, so implicit selection rests on the name `dev-orchestrator` unless `omit_skill_descriptions = false` is set under `[features]` (documented for 0.176.0 and later, not observed on the installed 0.170.0).
 - `/dev-orchestrator` is not available in the Codex CLI. The CLI slash menu holds only built-in commands (source). Custom prompts (`~/.codex/prompts/`, `/prompts:<name>`) are deprecated in the docs and are not supported by current CLI source (source), so do not create one as a substitute.
 - The task is the rest of the user's message. Codex has no argument substitution for skills, so read the task from the message text (inference: none is documented and the parser has none).
 - `$dev-orchestrator <task>` works in `codex exec` (observed, CLI 0.170.0). The agent then reads `SKILL.md` and the reference files itself with shell commands, so the skill body is not preloaded in full.
@@ -23,15 +23,17 @@ If unavailable, use `request_user_input_async` when the host can deliver an answ
 
 **Non-interactive runs**
 
-In `codex exec` nobody can answer a dialog. Use the core numbered fallback directly. Only the final message reaches `-o`. End that message with the exact menu, even after an unanswered tool call. Example:
+In `codex exec` nobody can answer a dialog. Use the core numbered fallback directly. Only the final message reaches `-o`. End that message with the exact menu, even after an unanswered tool call. The extras offer comes at the end of the stage 10 report, after everything else in it. Example:
 
-> [■■■■■■■■□□] 8/10 Improvements: waiting for your choice
+> [■■■■■■■■■■] 10/10 Report
 >
-> Should I include the separate validation fix?
+> (the report)
+>
+> Should I include the separate validation fix? No reply also finishes without extras.
 > 1. Finish without extras (Recommended) — keep the requested change focused.
 > 2. Add validation and tests — reject inputs that were previously accepted.
 
-Wait for an explicit answer. The user can reply with `codex exec resume <SESSION_ID> "<answer>"` or `codex exec resume --last "<answer>"`.
+A stage 2 or 3 question ends the turn and waits for an explicit answer. The extras offer does not wait: the requested work is already verified and reported, so the line stays `10/10 Report`. The user can reply to either with `codex exec resume <SESSION_ID> "<answer>"` or `codex exec resume --last "<answer>"`.
 
 Evidence: source says `request_user_input` is rejected in exec mode. On CLI 0.170.0, `request_user_input_async` returned `{"accepted":true}` without an answer. The JSON stream showed the choices while the final file sometimes omitted them. Plain numbered text in the final reply survived in `-o`.
 
@@ -77,49 +79,12 @@ Always available. You do the work in this thread.
 
 Use `update_plan` for the stage 4 plan and progress. It takes `plan`, a list of items each with a `step` and a `status`, and an optional `explanation`. At most one step may be `in_progress` at a time. In `codex exec --json` output, plan updates appear as `item.*` events.
 
-## Configuration paths
-
-| What | Project scope | User scope | Notes |
-| --- | --- | --- | --- |
-| Skills | `.agents/skills/<name>/SKILL.md`, scanned in every directory from the cwd up to the repo root | `~/.agents/skills/<name>/SKILL.md` | Deprecated: `~/.codex/skills` (`$CODEX_HOME/skills`). Admin: `/etc/codex/skills`. Do not create `.codex/skills`; it is scanned only per source and only in trusted projects. |
-| Custom agents | `.codex/agents/<name>.toml` | `~/.codex/agents/<name>.toml` | One agent per file. |
-| Command rules | `.codex/rules/*.rules` | `~/.codex/rules/*.rules` | Experimental. Restart after adding. |
-| Config | `.codex/config.toml` | `~/.codex/config.toml` | Project file overrides user file. |
-
-- Codex loads a project's `.codex/` config, hooks and rules only when the project is trusted (`projects.<path>.trust_level = "trusted"`). Assume `.codex/agents/` follows the same rule (inference). Changing trust is a global setting and needs the user's authorization.
-- `.rules` files are Starlark `prefix_rule(...)` entries that decide whether a command run outside the sandbox is `allow`, `prompt` or `forbidden`. They govern command approval, not instructions; put guidance in `AGENTS.md`.
-- A custom agent file requires `name`, `description` and `developer_instructions`. Optional: `model`, `model_reasoning_effort`, `model_reasoning_summary`, `model_verbosity`. `sandbox_mode`, `approval_policy`, `model_provider` and `mcp_servers` in the file are ignored. The `name` field, not the filename, identifies the agent.
-
-```toml
-name = "reviewer"
-description = "Read-only reviewer for correctness, security and missing tests."
-developer_instructions = """
-Do not edit files.
-Report each finding with a file location and a concrete failure scenario.
-"""
-```
-
-- Stage 5 creates only what the selected workflow will use. A complete `spawn_agent` brief usually needs no agent file. Create one only when the role will be reused, and remember that instructions cannot make a worker read-only; the sandbox comes from the parent.
-- Codex detects new and changed skills automatically; if one does not appear, the user must restart Codex. Restart is needed after `config.toml` changes.
-
-## Instruction files
-
-- Global: `~/.codex/AGENTS.override.md` if present, otherwise `~/.codex/AGENTS.md`; only the first non-empty one is used. `CODEX_HOME` changes the folder.
-- Project: Codex walks from the project root (usually the git root) down to the cwd. In each directory it uses at most one file, checking `AGENTS.override.md`, then `AGENTS.md`, then names in `project_doc_fallback_filenames`. Files are joined root first, so files nearer the cwd take precedence. Empty files are skipped.
-- `AGENTS.override.md` replaces `AGENTS.md` in its directory. Do not create one in stage 9; update `AGENTS.md`.
-- Size: loading stops once the combined size reaches `project_doc_max_bytes`, default 32 KiB. Keep the files short or split guidance into nested directories.
-- Discovery runs once per session, so stage 9 edits take effect in the next session, not this one.
-- Codex does not read `CLAUDE.md` or `GEMINI.md` unless they are listed in `project_doc_fallback_filenames`, and fallback names are used only where `AGENTS.md` is missing.
-- In a multi-harness project, keep `AGENTS.md` as the shared source of instructions, since Codex reads it natively, and point the other harnesses' instruction files at it with their own reference mechanism instead of copying its content.
-
 ## Not verified
 
-- Which skill wins when the same name exists in several scopes. The docs say both are kept and shown.
 - Whether `request_user_input` appears in the tool list outside Plan mode, or only fails when called.
 - How other interactive hosts display `request_user_input_async`, and whether `request_user_input` is ever rejected in `codex exec` as the source says; in the observed exec runs the agent called the async tool instead.
-- Whether new custom agent files are picked up without a restart.
-- Whether untrusted projects also skip `.codex/agents/`.
 - The exact meaning of `agents.max_depth = 1`, and the V1 tools and the V2 tools other than `spawn_agent`, `send_message` and `wait_agent`, which were read from source and not exercised.
+- The name-only initial skill list from CLI 0.176.0, described under Invocation. It is documented on learn.chatgpt.com/docs/build-skills but was not observed, because the installed CLI is 0.170.0.
 
 Observed on CLI 0.170.0 (2026-12-19), no longer open: a `codex exec` turn with a `$dev-orchestrator` mention loads the skill, as described under Invocation; and Subagents mode in a live run, with the V2 tool set, as described under Subagents.
 

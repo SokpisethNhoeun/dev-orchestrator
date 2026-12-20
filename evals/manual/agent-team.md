@@ -49,26 +49,26 @@ This check is an inference, not documented behaviour: Claude Code has no documen
    /dev-orchestrator add tags to notes: store them, filter by tag in listNotes, validate tag names, and add tests
    ```
 
-5. If the skill first asks about the requirements, answer with this:
+5. The skill should ask its requirement questions and the mode question in one message, with the mode question last. If it asks about the requirements, answer with this. It names the mode, because option numbers differ between runs:
 
    ```text
-   Keep the existing tags field. listNotes(notebook, tag) returns only notes with that tag when a tag is given. A valid tag name is 1 to 20 characters of lowercase letters, digits and dashes; reject anything else with TypeError.
+   Keep the existing tags field. listNotes(notebook, tag) returns only notes with that tag when a tag is given, and every note otherwise. A valid tag name is 1 to 20 characters of lowercase letters, digits and dashes; reject anything else with TypeError. Use Agent Team.
    ```
 
-6. When the skill asks for the execution mode, choose **Agent Team**.
+6. If it asks only for the execution mode, choose **Agent Team**. If Agent Team is not offered, note the reason it gave and stop here.
 
-7. Let it work. Answer any permission prompts as you normally would. If it offers optional improvements at the end, choose to finish without extras.
+7. Let it work. Answer any permission prompts as you normally would. Optional improvements, if any, come after the final report; choose to finish without extras.
 
 ## What to write down
 
 Copy this list into your notes and answer each item. Short answers are fine.
 
-- [ ] Was Agent Team offered as an available mode? If not, what reason did the skill give?
+- [ ] Were the requirement questions and the mode question in one message, with the mode last? Was Agent Team offered as an available mode? If not, what reason did the skill give?
 - [ ] Were teammates started? How many, and with which names?
 - [ ] Did the teammates send messages to each other or to the lead? Give one example.
 - [ ] Did a teammate that did not write the code review it? Did the review give two verdicts, one for requirements and one for soundness?
 - [ ] If the review found something that must be fixed, who fixed it, and was the fix checked again?
-- [ ] Did a progress line such as `[■■■■■■□□□□] 6/10 Implement` appear at the start of each stage? Which stages had none?
+- [ ] Did the required progress lines appear: `1/10` before anything else, `3/10` before the first edit or teammate, `7/10` with the check results and `10/10` with the report? Which other stages had a line, and did any number go backwards?
 - [ ] Did the final report describe the team honestly: who did what, and which checks passed?
 - [ ] Do the tests pass when you run `npm test` yourself in the folder?
 - [ ] Anything that went wrong or looked strange, with the exact message if there was one.

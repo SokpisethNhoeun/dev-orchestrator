@@ -10,13 +10,20 @@ readonly NAME_PATTERN='^[a-z0-9]+(-[a-z0-9]+)*$'
 readonly MAX_NAME_LENGTH=64
 readonly MAX_DESCRIPTION_LENGTH=1024
 readonly BODY_LINE_LIMIT=500
+# Antigravity truncates a preloaded skill body past this many bytes, so the last sections would be lost.
+readonly BODY_BYTE_LIMIT=24000
 
 # Plain arrays: readonly arrays are not portable to bash 3.2.
+# A harness reference is read on every run; its setup guide only when configuration or
+# instruction files change, so each kind has its own fixed headings.
 HARNESS_HEADINGS=(
   "Invocation"
   "Asking the user"
   "Execution modes"
   "Task tracking"
+  "Not verified"
+)
+SETUP_HEADINGS=(
   "Configuration paths"
   "Instruction files"
   "Not verified"
@@ -199,6 +206,16 @@ check_body_length() {
   fi
 }
 
+# The body is everything after the closing --- line. wc -c counts bytes in every
+# locale (wc -m would count characters); tr drops the padding BSD wc adds.
+check_body_size() {
+  local bytes
+  bytes="$(tail -n "+$((FRONTMATTER_END + 1))" "$SKILL_FILE" | LC_ALL=C wc -c | tr -d '[:space:]')"
+  if [ "$bytes" -gt "$BODY_BYTE_LIMIT" ]; then
+    fail "SKILL.md body is $bytes bytes; the limit is $BODY_BYTE_LIMIT"
+  fi
+}
+
 check_skill_file() {
   if [ ! -f "$SKILL_FILE" ]; then
     fail "SKILL.md not found in $SKILL_DIR"
@@ -211,6 +228,7 @@ check_skill_file() {
   check_name
   check_description
   check_body_length
+  check_body_size
 }
 
 skill_markdown_files() {
@@ -258,25 +276,30 @@ check_references_are_mentioned() {
   done <<< "$(find "$SKILL_DIR/references" -type f | sort)"
 }
 
-check_harness_file() {
+# Usage: check_headings FILE HEADING...
+# The file must have exactly these second-level headings, each once, in this order.
+check_headings() {
   local file="$1"
   local label="${file#"$SKILL_DIR"/}"
   local heading actual expected
+  shift
 
-  for heading in "${HARNESS_HEADINGS[@]}"; do
+  for heading in "$@"; do
     if ! grep -Eq "^##[[:space:]]+${heading}[[:space:]]*$" "$file"; then
       fail "$label is missing heading '## $heading'"
     fi
   done
   actual="$(awk '/^##[[:space:]]/ { sub(/^##[[:space:]]+/, ""); sub(/[[:space:]]+$/, ""); print }' "$file")"
-  expected="$(printf '%s\n' "${HARNESS_HEADINGS[@]}")"
+  expected="$(printf '%s\n' "$@")"
   if [ "$actual" != "$expected" ]; then
     fail "$label must have exactly the required headings once, in order"
   fi
 }
 
+# Every harness reference needs a setup guide and the reverse, because SKILL.md
+# sends the agent to both for the same harness.
 check_harness_files() {
-  local file
+  local file name
   local found=0
 
   for file in "$SKILL_DIR"/references/harness-*.md; do
@@ -284,11 +307,26 @@ check_harness_files() {
       continue
     fi
     found=1
-    check_harness_file "$file"
+    check_headings "$file" "${HARNESS_HEADINGS[@]}"
+    name="${file##*/harness-}"
+    if [ ! -f "$SKILL_DIR/references/setup-$name" ]; then
+      fail "references/harness-$name has no matching references/setup-$name"
+    fi
   done
   if [ "$found" -eq 0 ]; then
     fail "no references/harness-*.md files found"
   fi
+
+  for file in "$SKILL_DIR"/references/setup-*.md; do
+    if [ ! -f "$file" ]; then
+      continue
+    fi
+    check_headings "$file" "${SETUP_HEADINGS[@]}"
+    name="${file##*/setup-}"
+    if [ ! -f "$SKILL_DIR/references/harness-$name" ]; then
+      fail "references/setup-$name has no matching references/harness-$name"
+    fi
+  done
 }
 
 check_mode_names() {

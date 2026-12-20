@@ -441,6 +441,19 @@ test_failed_upgrade() {
 rm "$4/references/quality.md"
 EOF
       ;;
+    "setup check")
+      # Drop a setup guide and its mention in SKILL.md, and hide the difference
+      # from the copy check, so only the installer's fixed list of required
+      # references can notice that the guide is missing.
+      cat > "$bin/cp" <<'EOF'
+#!/bin/sh
+/bin/cp "$@" || exit 1
+rm "$4/references/setup-codex.md"
+sed 's#references/setup-codex\.md#the Codex setup guide#g' "$4/SKILL.md" > "$4/SKILL.md.edit"
+/bin/mv "$4/SKILL.md.edit" "$4/SKILL.md"
+EOF
+      printf '#!/bin/sh\nexit 0\n' > "$bin/diff"
+      ;;
     publish|restore)
       cat > "$bin/mv" <<'EOF'
 #!/bin/sh
@@ -535,6 +548,7 @@ main() {
   test_force_replaces
   test_failed_upgrade copy
   test_failed_upgrade validation
+  test_failed_upgrade "setup check"
   test_failed_upgrade publish
   test_failed_upgrade restore
   test_dry_run_changes_nothing
