@@ -42,7 +42,7 @@ function evidence(path) {
   return scores;
 }
 
-function readTurn(dir, number, previousStage, style) {
+function readTurn(dir, number, previousStage, style, previousMode) {
   const prefix = join(dir, 'turn-' + number);
   if (existsSync(prefix + '.failed')) throw new Error('runner rejected turn');
   const final = read(prefix + '.final.txt');
@@ -55,7 +55,7 @@ function readTurn(dir, number, previousStage, style) {
     event.item?.type === 'agent_message').map(event => event.item.text);
   const usage = completed.usage;
   return {
-    ...checkTurn(messages, final, previousStage, style),
+    ...checkTurn(messages, final, previousStage, style, previousMode),
     ...evidence(prefix + '.grades.json'),
     input: usage?.input_tokens ?? null, cached: usage?.cached_input_tokens ?? null,
     output: usage?.output_tokens ?? null,
@@ -92,6 +92,7 @@ export function readRuns(root, role) {
     const turns = [...numbers].sort((a, b) => a - b);
     if (!turns.length) throw new Error('No prompts in ' + dir);
     let stage = 0;
+    let modeAnnounced = false;
     const history = [];
     for (const n of turns) {
       const id = name + '/' + n;
@@ -104,10 +105,12 @@ export function readRuns(root, role) {
           if (role === 'skill') prompt = prompt.slice(invocation.length);
         }
         if (!prompt) throw new Error('empty prompt');
-        const result = readTurn(dir, n, stage, styleOf(entry.name));
+        const { modeAnnounced: currentMode, ...result } =
+          readTurn(dir, n, stage, styleOf(entry.name), modeAnnounced);
         history.push(prompt);
         runs.set(id, { ...result, history: JSON.stringify(history) });
         stage = result.stage;
+        modeAnnounced = currentMode;
       } catch (error) {
         history.push(null);
         runs.set(id, { error: error.code ?? 'invalid or incomplete artifacts' });

@@ -292,6 +292,10 @@ Tasks that read the full process show no saving either. Each is a single run, se
 
 **Decision.** The split is not adopted here. It saves about $0.03 on a small fix. It shows no clear saving on the read-only review and none on a task that reads the full process. Against that, the mode line on scenario 2 was sent in 1 of 5 runs, runs sized small did not reliably follow the pointers to steps that only the full process describes (6 and 16), and sizing itself was applied loosely (14, 22, 23). The samples are small: five runs of scenario 2 and one or three of the others. The evidence is enough to hold the split back, since its saving is a few cents, and not enough to call it harmful. The Questions section and the rest of the full-process text are word for word the unsplit text. The other findings above describe the split text until the unsplit text runs the same scenarios.
 
+### Offline evaluator fix
+
+The saved-run scorer carries an opening-line mode across turns of the same task and resets it for a new task. The regression test also rejects a run that never states a mode. This corrects offline scoring; it does not change live agent behavior.
+
 ### Still open
 
 - Cost on clear requests. Scenarios 2 and 5 cost the skill side $0.18 to $0.20 for turn 1 on the final Round D text against $0.12 for the plain runs in Round A. Most of the gap on a small task is the skill text and its references being written to the prompt cache, so only a much shorter always-loaded core could reduce it. Round E measured that split: about $0.03 less on scenario 2, no clear saving on scenario 14 or on tasks that read the full process, and the mode line on scenario 2 sent in 1 of 5 runs. It was not adopted. On the three open-decision requests in Round C the skill side cost $0.91 against $0.82 for the plain side once its correction turn is counted.
@@ -300,7 +304,6 @@ Tasks that read the full process show no saving either. Each is a single run, se
 - Whether a point is asked or listed as an assumption. Scenario 25 asked the columns in 1 of 2 runs in Round C and in 5 of 5 runs on the Round D stage 2 text. Points of the second rank still vary: the byte order mark was asked in one run and decided in four, and scenario 13 decided two error behaviors that callers would notice.
 - A reply that answers some questions and skips one. In Round D the runs took the recommended answer for the skipped question and flagged it, while the text said a skipped question grants no permission. The user chose the observed behavior on 2026-12-20 and the Questions rules now say so. With the rule in the text, 2 of 2 Round E runs whose reply left a question out followed it (13 and 25, on the split text, whose Questions section is word for word the same).
 - Scenario 5 edited `README.md` unasked in 2 of 6 Round D runs.
-- A mode named on an earlier turn's opening line is not carried forward by `evals/comparison/runs.mjs`.
 - The menu checker checks the letters A to D only. That the mode question is the last group is checked by reading the message.
 - No scenario asks a follow-up question after the mode answer, so the rule that such a question waits on the `3/10` line has not been observed in a run.
 - Only Claude Code with Sonnet ran. Codex, Antigravity, interactive question dialogs and Agent Team were not rerun after these changes.
