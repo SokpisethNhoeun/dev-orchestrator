@@ -168,6 +168,31 @@ function fixture(t, names = ['s2-mode-choice', 's2-mode-choice']) {
   return { files, run };
 }
 
+test('retains a mode named before a wait but resets it for a new task', t => {
+  const { files: [named, unnamed], run } = fixture(t);
+  const events = (...bars) => [
+    { type: 'item.completed', item: { type: 'agent_message', text: bars.join('\n') } },
+    { type: 'turn.completed' },
+  ].map(event => JSON.stringify(event)).join('\n');
+  for (const [write, opening] of [[named, 'Understand in Single Agent mode'], [unnamed, 'Understand']]) {
+    write('raw.jsonl', events(line(1, opening), line(2, 'Clarify: waiting for your choice')));
+    write('prompt.txt', 'Use the recommended choice', 2);
+    write('raw.jsonl', events(...lines(7, 10)), 2);
+    write('final.txt', 'Done', 2);
+    write('prompt.txt', 'Start an unrelated task', 3);
+    write('raw.jsonl', events(...lines(1, 7, 10)), 3);
+    write('final.txt', 'Done', 3);
+  }
+
+  const result = run();
+  const [, continued, restarted] = JSON.parse(result.stdout);
+  assert.equal(continued.baseline.progress, true, 'the earlier mode still applies after the wait');
+  assert.equal(continued.candidate.progress, false, 'missing mode still fails');
+  assert.equal(continued.diff.progress, 'regressed');
+  assert.equal(restarted.baseline.progress, false, 'the new task needs its own mode');
+  assert.equal(result.status, 1);
+});
+
 test('compares both directions and excludes prompts and evidence text', t => {
   const { files: [old, candidate], run } = fixture(t);
   old('final.txt', 'pending');

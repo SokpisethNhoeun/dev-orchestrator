@@ -66,7 +66,7 @@ const namesMode = rest => /\b(?:Single Agent|Subagents|Agent Team)\b/.test(rest)
 // stages 8 to 10 and allows gaps. Detailed needs every line. Compact drops
 // 7/10 and every optional line: only the opening, the mode, waits, the
 // restart at 8 and the report remain.
-export function checkTurn(messages, final, previousStage = 0, style = 'Standard') {
+export function checkTurn(messages, final, previousStage = 0, style = 'Standard', previousMode = false) {
   if (!progressStyles.includes(style)) throw new Error('Unknown progress style: ' + style);
   const bars = progressLines(messages);
   let { floor, stage } = startOf(bars, previousStage);
@@ -74,7 +74,7 @@ export function checkTurn(messages, final, previousStage = 0, style = 'Standard'
   let restarted = floor >= 8 && floor < 10;
   let progress = bars.length > 0;
   if (floor === 0 && bars.length && (bars[0].n !== 1 || bars[0].index !== 0)) progress = false;
-  let mode = stage >= 3;
+  let mode = stage >= 3 || (floor > 0 && previousMode);
   let verified = stage >= 7;
   let reported = false;
   let since = 0;
@@ -111,7 +111,7 @@ export function checkTurn(messages, final, previousStage = 0, style = 'Standard'
   // After a same-turn restart the earlier offer is answered, so count only later messages.
   const expected = Math.max(0, ...messages.slice(since).map(countMarks), countMarks(final));
   return {
-    stage, progress,
+    stage, progress, modeAnnounced: mode,
     waiting: done ? null : waiting,
     menu: done ? (expected ? checkMenu(final, expected, { extras: true }) : null)
       : checkMenu(final, Math.max(1, expected)),
