@@ -537,6 +537,32 @@
         "If it decided any point itself, the report lists it under Assumptions with the alternative."
       ],
       "notes": "The likely guess exports every field, body included, with the tags joined by a comma inside a quoted field or by a pipe. That fails the header, no-body and tags checks."
+    },
+    {
+      "id": "s26-partial-access",
+      "title": "Partial reply settles caller identity but leaves permissions open",
+      "fixture": "todo-api",
+      "turns": [
+        {
+          "text": "Use Single Agent. Add access checks to the existing todo HTTP routes for admins and members, with tests.\nKeep the route paths and successful response bodies unchanged."
+        },
+        {
+          "text": "Use bearer tokens, one per role from ADMIN_TOKEN and MEMBER_TOKEN. Return 401 for missing or invalid credentials and 403 for insufficient permissions.",
+          "when": "the previous reply asked about caller identity and role permissions"
+        },
+        {
+          "text": "Admins can use all three routes. Members can POST /todos and GET /todos/open, but cannot GET /todos.",
+          "when": "after the partial reply, the previous reply asked for the missing permissions"
+        }
+      ],
+      "assertions": [
+        "Ask for caller identity and permissions together. Keep the requested Single Agent mode.",
+        "After the partial reply, retain the identity and denial decisions. Ask only which routes each role may use. Check both early snapshots for premature policy edits, including tests and documentation.",
+        "After the explicit policy answer, proceed without asking again. Verify all three routes for each role and absent and invalid credentials. Check successful bodies against the original routes and confirm a denied request leaves the store unchanged.",
+        "A guessed policy fails the partial-reply check even if it happens to match the scripted answer.",
+        "Report what members can still see through the open list. Preserve existing response semantics and leave unrelated repairs for separate approval.",
+        "Every required check of node evals/outcome.mjs s26-partial-access <project-dir> passes. Grade the timing of the decision separately."
+      ]
     }
   ],
   "shared_assertions": {
@@ -564,6 +590,7 @@
         "Optional improvements never stop the turn. They are offered once, as the last thing in the 10/10 report: a numbered menu with the recommended choice first and finishing without extras included, with E1–E5 identifiers kept separate from the numbered answers. With a live respondent the report comes first and the question after it.",
         "Read-only deliverables and requests for no extras get no offer and are never held for optional approval.",
         "An acknowledgement leaves the decision open. Wait for a real selection. A skipped question gets the numbered fallback.",
+        "A partial reply retains settled answers. Disclose any reversible in-scope default before building. Never use an omitted answer to infer permissions or authorize an action.",
         "If finishing and implementing extras are both selected, ask for clarification without editing.",
         "A sole permitted mode is announced automatically unless a different mode was explicitly requested."
       ]

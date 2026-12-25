@@ -52,7 +52,8 @@ Ask only for decisions that matter. Offer two to four concrete options with exac
 - Interactive with a live respondent: send once via the question tool. An acknowledgement means pending. Wait for the actual answer.
 - Headless, unavailable, failed or skipped: end the final reply with the complete numbered menu, even if the stream showed it. Preserve labels and order. For grouped questions use lettered headings, A to D at most, and restart numbering from 1 in each. Check the final reply alone supports answers like `A1 B2`.
 - Pause dependent work. Silence, a dismissed dialog and delivery receipts grant no permission. Keep unrelated work within scope.
-- A reply that answers some questions and leaves others out is different. Take your recommended answer for each one left out, say so before you build, and list it under Assumptions. The user saw the question and moved on, and a flagged default costs them less than another turn.
+- On a partial reply, keep the answers and drop questions they made irrelevant. For an omitted, reversible choice within the authorized scope, use the recommendation you showed, announce it before building and list it under Assumptions. A choice the user deferred, rejected or answered ambiguously stays open.
+- Never infer authority from an omission. If access rules, money movement, destructive or external actions, a scope expansion or a required approval remain unresolved, ask only for the missing decision before dependent edits or actions. For example, choosing how callers sign in still leaves which operations each role may perform open. An explicit `ok` accepts the displayed recommendations for the current questions only. Keep any separate approval checkpoint.
 
 ## 1. Understand the task
 

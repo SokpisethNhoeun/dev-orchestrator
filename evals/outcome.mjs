@@ -26,7 +26,7 @@ const project = openProject(projectDir, { fixture: scenario.fixture, overlay: sc
 let results;
 try {
   const { checks } = await outcomes[id]();
-  results = await Promise.all(checks(project));
+  results = await Promise.all(await checks(project));
 } finally {
   project.close();
 }

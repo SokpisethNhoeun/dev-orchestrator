@@ -60,7 +60,9 @@ The three routine decisions are below. A blocked operation, unavailable reviewer
 - Stage 3 resolves the execution mode. A bounded low-risk task defaults to Single Agent. A local bug fix and its regression test count as one task, even if a related defect is discovered. A feature, broad review, elevated risk or clarification prompts for a mode when several are available. The mode question arrives in the same message as the stage 2 questions, so you answer once.
 - The final report of editable work can offer up to five candidates labeled E1–E5, found at stage 8. A separate menu has two to four options, including finishing without extras. With multiple candidates you can give specific IDs. Choosing “custom” alone authorizes no changes. The offer comes after the report and does not hold it back: the requested work is already done and verified, so no reply simply finishes without extras.
 
-Each question has one recommended answer, listed first and marked “(Recommended)”. Click an option when the session supports it. The coordinator waits for your selection, except after the closing offer of extras, where the task is already complete. When nobody can answer through a tool, the final reply should include numbered options. Independent questions can appear together, with separate answers such as `A1 B2`, and replying `ok` accepts every recommended answer. Follow-ups wait until the earlier choice makes them relevant.
+Each question has one recommended answer, listed first and marked “(Recommended)”. Click an option when the session supports it. The coordinator waits for your selection, except after the closing offer of extras, where the task is already complete. When nobody can answer through a tool, the final reply should include numbered options. Independent questions can appear together, with separate answers such as `A1 B2`, and replying `ok` accepts the recommendations shown for those questions. Follow-ups wait until the earlier choice makes them relevant.
+
+If you answer only part of a question set, the coordinator keeps your answers. It can use a displayed recommendation for an omitted, reversible choice within scope and tells you before building. Decisions about access, money movement, destructive or external actions, new scope or required approval stay open. For example, choosing bearer tokens still leaves the permissions for each role to decide.
 
 Before suggesting extras, the coordinator summarizes three checks covering input effects, failure paths and test coverage, and user workflow and scope. It explains what it set aside. Related defects outside the request need your approval. Selecting both an extra and “finish without extras” pauses the work for clarification.
 
@@ -275,7 +277,7 @@ Use `node evals/pairs.mjs --check` to verify both setups offline. The [paired ev
 
 ### Scenario results
 
-Across twelve rounds on 2026-12-19, 67 graded runs produced 41 passes, 25 partial results and one failure. The failed four-part feature scenario passed on rerun. These historical results cover the original 13 scenarios. The [current suite](evals/evals.json) includes seven more. See [the verification record](evals/RESULTS.md) for what ran on this revision.
+Across twelve rounds on 2026-12-19, 67 graded runs produced 41 passes, 25 partial results and one failure. The failed four-part feature scenario passed on rerun. These historical results cover the original 13 scenarios. The [current suite](evals/evals.json) now covers 26 scenarios. See [the verification record](evals/RESULTS.md) for what ran on this revision.
 
 | Harness | Pass | Partial | Could not run | Not run |
 | --- | ---: | ---: | ---: | ---: |

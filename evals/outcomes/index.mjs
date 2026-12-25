@@ -10,4 +10,5 @@ export const outcomes = {
   's23-hidden-consumer': () => import('./s23-hidden-consumer.mjs'),
   's24-pagination': () => import('./s24-pagination.mjs'),
   's25-csv-export': () => import('./s25-csv-export.mjs'),
+  's26-partial-access': () => import('./s26-partial-access.mjs'),
 };

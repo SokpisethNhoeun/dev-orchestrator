@@ -48,7 +48,8 @@ function check(scenario) {
   assert.deepEqual(application(control), application(skill), 'Different application contents for ' + id);
   const status = dir => execFileSync('git', ['status', '--porcelain', '-uall'], { cwd: dir, encoding: 'utf8' });
   assert.equal(status(control), status(skill), 'Starting worktree mismatch for ' + id);
-  assert.equal(bash('source ./lib.sh; unconditional_turns "$1" 0', [id]), scenario.turns[0].text);
+  const prompts = scenario.turns.filter(turn => !turn.when).map(turn => turn.text + '\0').join('');
+  assert.equal(bash('source ./lib.sh; unconditional_turns "$1" 0', [id]), prompts);
   const expectedFailures = scenario.starting_failures ?? [];
   const tests = startingTests(control, expectedFailures);
   assert.deepEqual(startingTests(skill, expectedFailures), tests, 'Different starting tests for ' + id);

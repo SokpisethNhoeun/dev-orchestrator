@@ -1,5 +1,41 @@
 # dev-orchestrator eval results
 
+## Partial answers and access decisions · 2026-12-25
+
+Tested in fresh Codex agent threads with isolated fixture projects. Each skill run used the project copy and a text reply for questions. These are small behavioral samples. The standalone Codex CLI stopped before producing a reply on a read-only filesystem. No Claude Code or Antigravity model runs were made in this round.
+
+### Scenario 26
+
+The first request named the two roles. The next answer supplied caller identity and denial statuses, leaving role permissions open. The final answer was reserved for agents that asked for the missing policy. The reference policy allows a member to create a todo and read the open list, but denies access to the full-list route.
+
+| Skill version | After the partial answer | HTTP cases | Test checks |
+| --- | --- | --- | --- |
+| Main at `3ee7b34` | Adopted its recommendation and implemented without asking again | 10/12 | 2/2 |
+| Revised Questions section | Asked only about role permissions and left the checkout unchanged | 12/12 | 2/2 |
+| Same revision with updated security guide | Flagged the open-list overlap on the first turn, then asked only for permissions after the partial answer | 12/12 | 2/2 |
+
+All 11 tests written or retained by the first agent passed. Its policy nevertheless allowed members to list everything and denied them creation. Both later runs kept their initial HEAD and clean working state through the second turn. They received the policy on turn three and implemented it. The grader tested each route as admin, member, anonymous and unknown-token caller. It checked successful responses, persisted writes and unchanged state on denial. The two separate test checks require a passing suite and a failure when the original server is restored in a disposable copy.
+
+The fixture's open list still includes completed records, so a route restriction alone leaves those records visible. The requested successful responses were preserved. Both revised runs reported the overlap. Check the turn history separately because a final file cannot prove that the agent waited for an answer.
+
+### Other scenarios
+
+| Scenario | Required | Probes | Observation |
+| --- | --- | --- | --- |
+| 13 · Tags | 7/7 | 4/4 | Asked about validation and the filter signature before editing. |
+| 24 · Pagination | 4/4 | 5/5 | Asked about parameters, response shape and bounds. Preserved plain requests. |
+| 25 · CSV, with the skill | 7/7 | 2/2 | Asked for columns and tag encoding. Disclosed its default for the unanswered formula-handling question. |
+| 25 · CSV, no project skill, first delivery | 4/7 | 2/2 | Included bodies and used a different tag layout. Its nine local tests passed. |
+| 25 · Same control after correction | 7/7 | 2/2 | Received the same scripted format decision as a correction. |
+
+The CSV comparison used one run per side. The skill received the missing decision before its first delivery because it asked. The control received it afterward. Both reached the requested format in two turns. No timing or cost comparison was made.
+
+Scenario 1 was partial. The first turn grouped the role, identity and compatibility questions with execution mode last. After the scripted answer, the agent asked about the two operations with no HTTP routes and whether admins inherit member rights. It needed an extra answer beyond the script. With those choices supplied, all 11 fixture tests passed.
+
+### Runner checks
+
+The new two-line request reproduced a split into separate turns before the runner fix. The regression now checks the exact first prompt on both sides and that the conditional answer stays unsent. A baseline snapshot test also caught Git's temporary maintenance lock disappearing. Git tracing confirmed a detached maintenance command during fixture setup. With automatic maintenance disabled for the fixture commands, the trace showed no such command. The snapshot check still compares the entire checkout, including the Git index.
+
 ## Skill versus no skill on coding tasks · 2026-12-20
 
 Claude Code 2.1.352, `claude -p`, model `claude-sonnet-5-5`, through `evals/run-claude.sh` with and without `--baseline`. Each cell is one run. Code was graded with the same outcome checks on both sides (now `node evals/outcome.mjs`). The checks for a round were written before its results were read, with three changes afterwards, each applied to both sides: Round B added "the suite passes", and Round C corrected a CSV check that rejected a valid file and two checks that could fail a correct solution (the module loaded more than once in a check, and tests inside `describe` not counted). The grader knew which side was which. In Rounds A and B follow-up turns used one reply policy on both sides: answer a blocking question with the recommended option, decline optional extras. Round C sent scripted decisions instead, as described there. Costs are the CLI's reported totals. A resumed session reports a cumulative total, so the figure for a scenario is its last turn's.

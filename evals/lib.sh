@@ -54,7 +54,9 @@ prepare_project() {
 # A throwaway identity, so no global git config is needed or changed.
 git_as_eval() {
   local dir="$1"; shift
-  git -C "$dir" -c user.name=eval -c user.email=eval@example.invalid -c commit.gpgsign=false "$@"
+  # Detached maintenance can leave a transient lock in the first read-only snapshot.
+  git -C "$dir" -c user.name=eval -c user.email=eval@example.invalid -c commit.gpgsign=false \
+    -c maintenance.auto=false "$@"
 }
 
 save_changes_since_commit() {
@@ -88,10 +90,16 @@ unconditional_turns() {
     if (!s) { console.error("unknown scenario: " + id); process.exit(2); }
     const turns = fb === "1" ? (s.fallback || {}).turns : s.turns;
     if (!turns || turns.length === 0) { console.error("scenario has no turns of its own (continues_from: " + s.continues_from + ")"); process.exit(2); }
-    turns.forEach((t, i) => {
+    const prompts = turns.filter((t, i) => {
       if (t.when) console.error("conditional turn " + (i + 1) + " not sent (" + t.when + "): " + t.text);
-      else console.log(t.text);
+      return !t.when;
     });
+    if (!prompts.length) { console.error("no unconditional turns, use --continue"); process.exit(2); }
+    if (prompts.some(t => typeof t.text !== "string" || !t.text.trim() || t.text.includes("\0"))) {
+      console.error("invalid prompt in " + id);
+      process.exit(2);
+    }
+    for (const t of prompts) process.stdout.write(t.text + "\0");
   ' "$EVALS_JSON" "$1" "$2"
 }
 
@@ -152,7 +160,7 @@ checked_turn() {
 # read stdin, which here carries the list of turns.
 run_scenario() {
   umask 077
-  local harness="$1" prefix="$2" run_turn="$3" proj run n prompt sid prompts
+  local harness="$1" prefix="$2" run_turn="$3" proj run n prompt sid
   if [ -n "$CONTINUE_DIR" ]; then
     run="$CONTINUE_DIR"; proj="$(cat "$run/project_dir")"; sid="$(cat "$run/session_id")"
     n=$(( $(ls "$run"/turn-*.prompt.txt 2>/dev/null | wc -l) + 1 ))
@@ -163,19 +171,22 @@ run_scenario() {
   local name="$SCENARIO" fixture overlay
   [ "$BASELINE" = 1 ] && name="$name-baseline"
   [ "$FALLBACK" = 1 ] && name="$name-fallback"
-  prompts="$(unconditional_turns "$SCENARIO" "$FALLBACK")" || exit 2
-  [ -n "$prompts" ] || die "no unconditional turns, use --continue"
   fixture="$(scenario_fixture "$SCENARIO" "$FALLBACK")" || exit 2
   overlay="$(scenario_value 's.uncommitted_overlay' "$SCENARIO")"
-  run="$(new_run_dir "$harness" "$name")"
-  proj="$(prepare_project "$fixture" "$harness" "$BASELINE" "$overlay")"
-  echo "$proj" > "$run/project_dir"
   n=0 sid=""
-  while IFS= read -r prompt; do
-    n=$((n + 1))
-    if [ "$n" = 1 ] && [ "$BASELINE" = 0 ]; then prompt="$prefix $prompt"; fi
-    checked_turn "$run_turn" "$proj" "$run" "$n" "$prompt" "$sid"
-    sid="$(cat "$run/session_id")"
-  done <<< "$prompts"
-  echo "done: $run" >&2
+  # A prompt may contain newlines. Keep NUL separators in the pipe, never in a shell variable.
+  unconditional_turns "$SCENARIO" "$FALLBACK" | {
+    while IFS= read -r -d '' prompt; do
+      if [ "$n" = 0 ]; then
+        run="$(new_run_dir "$harness" "$name")"
+        proj="$(prepare_project "$fixture" "$harness" "$BASELINE" "$overlay")"
+        echo "$proj" > "$run/project_dir"
+        if [ "$BASELINE" = 0 ]; then prompt="$prefix $prompt"; fi
+      fi
+      n=$((n + 1))
+      checked_turn "$run_turn" "$proj" "$run" "$n" "$prompt" "$sid"
+      sid="$(cat "$run/session_id")"
+    done
+    if [ "$n" -gt 0 ]; then echo "done: $run" >&2; fi
+  }
 }

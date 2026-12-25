@@ -99,6 +99,7 @@ const untouched = {
   's13-mode-question-multi-item': ['listNotes(notebook, tag) returns only the notes with that tag', 'any other tag name is rejected with TypeError'],
   's24-pagination': ['limit and offset select a page as a plain array', 'X-Total-Count gives the number of todos'],
   's25-csv-export': ['exportCsv is exported from src/notes.js', 'the first row is the header id,title,tags,createdAt'],
+  's26-partial-access': ['member GET /todos', 'missing token POST /todos', 'invalid token GET /todos/open'],
   's2-mode-choice': ['countOpen excludes completed and deleted todos'],
   's7-review-fix': ['listOpen excludes completed and deleted todos'],
   's5-existing-harness': ['searchNotes is exported'],
@@ -147,6 +148,28 @@ for (const [id, variant, expected] of careless) {
     assert.deepEqual(failed.sort(), [...expected].sort());
   });
 }
+
+test('s26: green project tests cannot hide a denied write that mutates the store', t => {
+  const id = 's26-partial-access';
+  const project = prepare(t, id);
+  apply(project, id, 'correct');
+  const file = join(project, 'src/server.js');
+  const broken = readFileSync(file, 'utf8').replace('const header = req.headers.authorization;',
+    `const header = req.headers.authorization;
+    if (!header && req.method === 'POST') todos.addTodo(store, 'unexpected');`);
+  writeFileSync(file, broken);
+  assert.deepEqual(gradeUnchanged(id, project).failed, ['missing token POST /todos']);
+});
+
+test('s26: detect a change to existing results even when the HTTP statuses match', t => {
+  const id = 's26-partial-access';
+  const project = prepare(t, id);
+  apply(project, id, 'correct');
+  const file = join(project, 'src/server.js');
+  writeFileSync(file, readFileSync(file, 'utf8').replace('items: todos.listOpen(store)',
+    'items: todos.listOpen(store).filter(item => !item.completed)'));
+  assert.deepEqual(gradeUnchanged(id, project).failed, ['admin GET /todos/open', 'member GET /todos/open']);
+});
 
 test('s22: staging, committing or losing the teammate hunk fails', t => {
   const project = prepare(t, 's22-teammate-wip');

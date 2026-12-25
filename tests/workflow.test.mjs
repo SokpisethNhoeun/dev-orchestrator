@@ -97,6 +97,32 @@ test('snapshot retains staged and unstaged content and does not follow untracked
   assert.equal(status(), before);
 });
 
+test('a multiline request reaches the runner as one turn on both sides', t => {
+  const dir = workspace(t);
+  const scenario = scenarios.find(s => s.id === 's26-partial-access');
+  const script = `
+    source evals/lib.sh
+    record_turn() {
+      printf '%s' "$4" > "$2/turn-$3.prompt.txt"
+      echo session > "$2/session_id"
+      echo reply > "$2/turn-$3.final.txt"
+    }
+    parse_common_args "$@"
+    run_scenario codex '$dev-orchestrator' record_turn
+  `;
+  for (const baseline of [false, true]) {
+    const args = baseline ? ['--baseline', scenario.id] : [scenario.id];
+    const result = spawnSync('bash', ['-euo', 'pipefail', '-c', script, 'test', ...args], {
+      cwd: root, env: { ...process.env, HOME: dir, TMPDIR: dir, EVALS_RAW_DIR: dir }, encoding: 'utf8',
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const run = join(dir, 'codex', scenario.id + (baseline ? '-baseline' : ''));
+    const prefix = baseline ? '' : '$dev-orchestrator ';
+    assert.equal(read(join(run, 'turn-1.prompt.txt')), prefix + scenario.turns[0].text);
+    assert.ok(!existsSync(join(run, 'turn-2.prompt.txt')));
+  }
+});
+
 test('conditional-only scenarios cannot accidentally start a new implementation', t => {
   const dir = workspace(t);
   const result = spawnSync('bash', ['-euo', 'pipefail', '-c', 'source evals/lib.sh; SCENARIO=s9-approved-improvements; CONTINUE_DIR=""; BASELINE=0; FALLBACK=0; run_scenario offline skill false'], {
